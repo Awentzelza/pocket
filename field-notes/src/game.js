@@ -681,8 +681,8 @@ function briefLines(A) { return [A.brief]; }
 function completeAssignment() {
   const A = ASSIGN[S.aIndex]; const rw = A.reward;
   if (G.mode === 'camera') exitCamera();
-  if (A.essay) { say(['Your phone buzzes. It\'s Ruth.', '"Sixteen species. That\'s a field guide, kid. Come pick your six best for the cover story."'], 'Ruth', () => openEssay()); return; }
-  const lines = ['Your phone buzzes. It\'s Ruth.', '"' + A.title + ': got it. Good work."', rw.text];
+  if (A.essay) { say(['Your phone buzzes. It\'s Isabel.', '"Sixteen species. That\'s a field guide, babe. Come home and pick your six best for the cover story."'], 'Isabel', () => openEssay()); return; }
+  const lines = ['Your phone buzzes. It\'s Isabel.', '"' + A.title + ': got it. Good work."', rw.text];
   if (rw.lens) S.lens = Math.max(S.lens, rw.lens), S.cam.zoom = rw.lens;
   if (rw.concept) S.concepts[rw.concept] = true;
   if (rw.region && !S.unlocked.includes(rw.region)) S.unlocked.push(rw.region);
@@ -690,17 +690,17 @@ function completeAssignment() {
   const N = ASSIGN[S.aIndex];
   const after = () => {
     const teach = A.teach && A.teach !== 'camera' ? null : null;
-    if (rw.concept && TEACH[rw.concept]) say(TEACH[rw.concept], 'Field tip', () => { if (N) say(['New assignment: ' + N.title, N.brief], 'Ruth', () => { checkGuideGoals(); store.save(); updateHud(); }); });
-    else if (N) say(['New assignment: ' + N.title, N.brief], 'Ruth', () => { checkGuideGoals(); store.save(); updateHud(); });
+    if (rw.concept && TEACH[rw.concept]) say(TEACH[rw.concept], 'Field tip', () => { if (N) say(['New assignment: ' + N.title, N.brief], 'Isabel', () => { checkGuideGoals(); store.save(); updateHud(); }); });
+    else if (N) say(['New assignment: ' + N.title, N.brief], 'Isabel', () => { checkGuideGoals(); store.save(); updateHud(); });
   };
   AU.sfx('fanfare');
-  say(lines, 'Ruth', after);
+  say(lines, 'Isabel', after);
   store.save(); updateHud();
 }
 function visitOffice() {
   const A = ASSIGN[S.aIndex];
-  if (S.done) return say(['The Foothills Ledger. Your cover is framed by the door.', '"Still out there? Good. The guide isn\'t finished until all twenty are in it."'], 'Ruth');
-  say(['The Foothills Ledger. Ruth looks up from a stack of proofs.', '"Current assignment: ' + A.title + '."', A.brief], 'Ruth');
+  if (S.done) return say(['The Foothills Ledger. Your cover is framed by the door.', '"Still out there? Good. The guide isn\'t finished until all twenty are in it."'], 'Isabel');
+  say(['The Foothills Ledger. Isabel looks up from a stack of proofs.', '"Current assignment: ' + A.title + '."', A.brief], 'Isabel');
 }
 
 /* ================= menus ================= */
@@ -827,7 +827,7 @@ function openEssay() {
   const items = shots.map(s => ({ fn: () => { const i = essayPick.indexOf(s.id); if (i >= 0) essayPick.splice(i, 1); else if (essayPick.length < 6) essayPick.push(s.id); else toast('Six photos max. Tap one to swap it out.'); openEssayKeep(items.length); } }));
   items.push({ fn: () => { if (essayPick.length !== 6) { toast('Pick exactly six.'); return; } publish(); } });
   const html = '<h2>The Essay</h2><p class="sub">Pick your six best. ' + essayPick.length + '/6 chosen</p><div class="grid6">' + shots.map((s, i) => '<button class="pick' + (essayPick.includes(s.id) ? ' on' : '') + '" data-i="' + i + '"><img src="' + S.guide[s.id].photo + '" alt=""><span>' + esc(s.name) + ' ' + '★'.repeat(S.guide[s.id].stars) + '</span></button>').join('') + '</div><button class="btn primary" data-i="' + shots.length + '">Send to press</button>';
-  openSheet(html, items, () => toast('Ruth is waiting on those six photos.'), 'book');
+  openSheet(html, items, () => toast('Isabel is waiting on those six photos.'), 'book');
 }
 function openEssayKeep(lastFocus) { const f = sheetFocus; openEssay(); sheetFocus = f; focusSheet(); }
 function publish() {
@@ -835,7 +835,7 @@ function publish() {
   const photos = S.essay.map(id => '<figure><img src="' + S.guide[id].photo + '" alt=""><figcaption>' + esc(SPMAP[id].name) + '</figcaption></figure>').join('');
   const html = '<div class="mag"><div class="mast">THE FOOTHILLS LEDGER · SUNDAY EDITION</div><h1>Field Notes:<br>Sawtooth</h1><div class="by">Photographs by Andre · with Moose and Rue</div><div class="magrid">' + photos + '</div>' +
     '<p class="lede">From the sage above Boise to the bottom of Hells Canyon, one rookie photographer and two very good dogs spent a season learning to be patient. These are the animals that let them stay.</p></div>' +
-    '<div class="credits"><h3>Thanks for playing</h3><p>Made for Andre, with Moose and Rue in a starring role.</p><p>Every species here is real, and all of them live in Idaho. Go look for them, from a respectful distance.</p><p class="sub">Postgame: complete all 20 species and every rare behaviour. ' + guideCount() + '/20 so far.</p></div>' +
+    '<div class="credits"><h3>Thanks for playing</h3><p>Made for Andre. Starring Moose and Rue, with Isabel as editor-in-chief.</p><p>Every species here is real, and all of them live in Idaho. Go look for them, from a respectful distance.</p><p class="sub">Postgame: complete all 20 species and every rare behaviour. ' + guideCount() + '/20 so far.</p></div>' +
     '<button class="btn primary" data-i="0">Keep exploring</button>';
   openSheet(html, [{ fn: () => { closeSheet('play'); updateHud(); } }], () => { closeSheet('play'); updateHud(); }, 'book');
   requestAnimationFrame(() => { const pg = document.querySelector('.page'); if (pg) pg.scrollTop = 0; }); updateHud();
@@ -1022,9 +1022,9 @@ function startFromTitle(newGame) {
   $('title').classList.remove('show'); $('hud').classList.add('show');
   if (saved && !newGame) { S = Object.assign(fresh(), saved); S._resume = true; G.mode = 'play'; loadRegion(S.region); toast('Welcome back. ' + clockStr()); return; }
   S = fresh(); store.save(); G.mode = 'play'; loadRegion('foothills');
-  say(['Boise, Idaho.', 'You\'ve just been hired as a freelance wildlife photographer for the Foothills Ledger, a small paper with a big readership of bird people.', 'Your crew: Moose, a big brown dog with a nose like a bloodhound, and Rue, a sharp little dog who points at anything that breathes.', 'Your editor, Ruth, is waiting at the office just up the trail from your truck.'], null, () => {
+  say(['Boise, Idaho.', 'You\'ve just been hired as a freelance wildlife photographer for the Foothills Ledger, a small paper with a big readership of bird people.', 'Your crew: Moose, a big brown dog with a nose like a bloodhound, and Rue, a sharp little dog who points at anything that breathes.', 'Your editor is Isabel. Yes, your wife. She runs the Ledger, and she is waiting at the office just up the trail from your truck.'], null, () => {
     const night = tod() === 'night' ? ['"Also, it\'s ' + clockStr() + '. The deer are out, but the light is terrible. Your camp is just west of the truck if you\'d rather sleep until dawn."'] : [];
-    say(['"So you\'re the new shooter. Here\'s how this works: I give you assignments, you bring me pictures, and nobody gets eaten."', ASSIGN[0].brief, ...night, 'Tip: walk into the sage and watch Rue. When she points, something\'s nearby.'], 'Ruth', () => { S.flags.intro = true; saveNow(); updateHud(); });
+    say(['"Morning, photographer. Here\'s how this works: I give you assignments, you bring me pictures, and nobody gets eaten."', ASSIGN[0].brief, ...night, 'Tip: walk into the sage and watch Rue. When she points, something\'s nearby.'], 'Isabel', () => { S.flags.intro = true; saveNow(); updateHud(); });
   });
 }
 $('tContinue').addEventListener('click', (e) => { e.stopPropagation(); startFromTitle(false); });
