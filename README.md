@@ -1,0 +1,9 @@
+# Pocket
+
+A Game Boy / Game Boy Color / Game Boy Advance emulator for iPhone (made for the iPhone Duo), installable as an offline home-screen app.
+
+Open the site in Safari, then Share → Add to Home Screen. After the first load it works with no connection.
+
+No ROMs are included. Load your own `.gb`, `.gbc`, `.gba` or `.zip` from Files.
+
+GBA support uses GBA.js by Jeffrey Pfau (2-clause BSD), see LICENSE-GBAJS.
