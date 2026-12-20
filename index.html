@@ -25,7 +25,8 @@ html,body{margin:0;height:100%;background:var(--shell);color:var(--ink);overflow
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
 body{position:fixed;inset:0;
   background:radial-gradient(120% 80% at 50% 0%,#1c1c22 0%,var(--shell) 60%)}
-#probe{position:fixed;top:var(--safe-t);bottom:var(--safe-b);left:var(--safe-l);right:var(--safe-r);pointer-events:none;visibility:hidden}
+#probe{position:absolute;top:0;left:0;width:0;height:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);pointer-events:none;visibility:hidden}
+#vhp{position:absolute;top:0;left:0;width:0;height:100vh;pointer-events:none;visibility:hidden}
 .abs{position:absolute}
 /* top bar */
 #bar{display:flex;align-items:center;gap:10px;padding:0 6px 0 12px;height:40px}
@@ -35,6 +36,13 @@ body{position:fixed;inset:0;
 .icon{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:12px;padding:0}
 .icon:active{background:#ffffff14}
 .icon svg{width:22px;height:22px}
+/* lid layout (split screens): the top half is all display, so the menu button and logo move to the controls half */
+body.lid #bar{padding:0;gap:0}
+body.lid #bar #logo,body.lid #bar #gtitle{display:none}
+#brand{display:none;font-weight:800;font-style:italic;letter-spacing:.02em;font-size:15px;color:var(--ink);opacity:.55;pointer-events:none}
+#brand i{color:var(--accent);font-style:italic}
+body.lid #brand{display:block}
+body.glacier #brand{color:#2d2f55}
 /* screen */
 #screen{background:linear-gradient(180deg,#2c2c34,#222228);border-radius:16px;transition:border-radius .2s;
   box-shadow:0 1px 0 #ffffff10 inset,0 18px 40px #00000070}
@@ -94,8 +102,8 @@ body.split #hinge{display:block}
 body.gba .sh{display:flex}
 .sh.down{transform:translateY(2px);box-shadow:0 1px 0 #0b0b0e;filter:brightness(1.3)}
 /* sheet */
-#scrim{position:fixed;inset:0;background:#00000088;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:88%;overflow:auto;z-index:11;
+#scrim{position:absolute;inset:0;background:#00000088;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#sheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:calc(100% - var(--safe-t) - 12px);overflow:auto;z-index:11;
   background:#1b1b21;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + var(--safe-b));transition:transform .25s cubic-bezier(.2,.8,.2,1);
   touch-action:pan-y;-webkit-overflow-scrolling:touch;border-top:1px solid #2c2c34}
 body.menu #scrim{opacity:1;pointer-events:auto}
@@ -124,7 +132,7 @@ body.menu #sheet{transform:translate(-50%,0)}
 .tog::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .tog.on{background:var(--accent)}.tog.on::after{left:23px}
 .note{color:var(--mute);font-size:12px;margin:12px 4px 0}
-#toast{position:fixed;left:50%;top:calc(var(--safe-t) + 48px);transform:translate(-50%,-20px);background:#2a2a33;color:var(--ink);
+#toast{position:fixed;left:50%;top:var(--toast-y,calc(var(--safe-t) + 48px));transform:translate(-50%,-20px);background:#2a2a33;color:var(--ink);
   padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:all .2s;z-index:20;pointer-events:none;white-space:nowrap;
   box-shadow:0 8px 24px #00000080}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -194,7 +202,7 @@ body.glacier #toast{background:#2d2f55;color:#fff}
 </style>
 </head>
 <body>
-<div id="probe"></div>
+<div id="probe"></div><div id="vhp"></div>
 
 <div id="bar" class="abs">
   <div id="logo">Pocket<i>.</i></div>
@@ -202,6 +210,7 @@ body.glacier #toast{background:#2d2f55;color:#fff}
   <button class="icon" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 
+<div id="brand" class="abs">Pocket<i>.</i></div>
 <div id="screen" class="abs">
   <div class="led"></div>
   <div id="lcd"><canvas id="cv" width="160" height="144"></canvas><div id="grid"></div>
@@ -12449,6 +12458,32 @@ function applyShell() {
 }
 applyShell();
 
+/* ---------- real screen size ---------- */
+// iOS home-screen apps that draw under the status bar can report a page that is short
+// by exactly the status-bar height, leaving a dead strip along the bottom. When the
+// numbers show that signature, use the real height (100vh, or the screen itself).
+const isApp = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function safeInsets() {
+  const c = getComputedStyle($('probe')), f = (v) => parseFloat(v) || 0;
+  return { t: f(c.paddingTop), r: f(c.paddingRight), b: f(c.paddingBottom), l: f(c.paddingLeft) };
+}
+let viewFix = '';
+function viewSize() {
+  const W = innerWidth; let H = innerHeight; viewFix = '';
+  const st = safeInsets().t;
+  if (isApp() && st > 0) {
+    const vh = $('vhp').getBoundingClientRect().height;
+    const a = screen.width || 0, b = screen.height || 0, scr = W > H ? Math.min(a, b) : Math.max(a, b);
+    for (const [cand, src] of [[vh, '100vh'], [scr, 'screen']]) {
+      if (cand > H + 2 && Math.abs(cand - H - st) <= 6) { H = Math.round(cand); viewFix = src; break; }
+    }
+  }
+  document.body.style.height = viewFix ? H + 'px' : '';
+  document.body.style.bottom = viewFix ? 'auto' : '';
+  document.documentElement.style.height = viewFix ? H + 'px' : '';
+  return { W, H };
+}
+
 /* ---------- fold mode ---------- */
 let creaseNudge = +pref.get('creaseNudge', 0) || 0;
 let foldPref = pref.get('fold', 'Auto'); if (!['Auto', 'On', 'Off'].includes(foldPref)) foldPref = 'Auto';
@@ -12536,11 +12571,11 @@ async function renderMenu() {
     : 'Game on top, controls below the crease';
   {
     // what the device reports, for lining fold mode up on a new phone
-    const pr = $('probe').getBoundingClientRect(), r1 = (n) => Math.round(n * 10) / 10;
+    const sa = safeInsets(), r1 = (n) => Math.round(n * 10) / 10;
     let segs = null; try { segs = window.viewport && window.viewport.segments; } catch (e) {}
-    const app = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + ' · screen ' + screen.width + '×' + screen.height +
-      ' · ' + r1(window.devicePixelRatio || 1) + 'x · safe ' + [pr.top, innerHeight - pr.bottom, pr.left, innerWidth - pr.right].map(r1).join('/') +
+    const app = isApp(), vh = r1($('vhp').getBoundingClientRect().height);
+    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + (viewFix ? ' (using ' + parseFloat(document.body.style.height) + ' from ' + viewFix + ')' : '') + ' · vh ' + vh + ' · screen ' + screen.width + '×' + screen.height +
+      ' · ' + r1(window.devicePixelRatio || 1) + 'x · safe ' + [sa.t, sa.b, sa.l, sa.r].map(r1).join('/') +
       ' · posture ' + (posture() || 'n/a') + ' · segments ' + (segs ? segs.length : 'n/a') + ' · ' + (app ? 'app' : 'browser') +
       ' · ' + (folded ? 'crease ' + foldY + ' (' + foldSrc + ')' : wideNow ? 'off (landscape)' : 'off');
   }
@@ -12626,7 +12661,7 @@ function foldInfo(W, H) {
   // (home-screen app) that is simply H/2, which beats anything the browser reports.
   const panelH = Math.max(screen.width || 0, screen.height || 0);
   let y;
-  if (panelH && Math.abs(H - panelH) <= 2) { y = H / 2; foldSrc = 'screen centre'; }
+  if (isApp() || (panelH && Math.abs(H - panelH) <= 2)) { y = H / 2; foldSrc = 'screen centre'; }
   else if (seg) { y = seg.y + seg.gap / 2; foldSrc = 'system'; }
   else {
     const g = H - panelH / 2;                       // browser chrome sits above the page
@@ -12637,7 +12672,7 @@ function foldInfo(W, H) {
 }
 function snapScale(sc) {
   const dpr = window.devicePixelRatio || 1, k = Math.floor(sc * dpr) / dpr;
-  return k >= sc * 0.9 ? k : sc;
+  return k >= sc * 0.94 ? k : sc;
 }
 function sizeLcd(lw, lh) {
   if (cv.width !== SW || cv.height !== SH) { cv.width = SW; cv.height = SH; }
@@ -12651,9 +12686,11 @@ function placeVol(pad, lh, lw) {
   renderVol();
 }
 function layout() {
-  const W = innerWidth, H = innerHeight;
-  const pr = $('probe').getBoundingClientRect();
-  const st = pr.top, sb = H - pr.bottom, sl = pr.left, sr = W - pr.right;
+  const { W, H } = viewSize();
+  const sa = safeInsets(), st = sa.t, sb = sa.b, sl = sa.l, sr = sa.r;
+  if (viewFix && !pref.get('viewFixed', false)) {          // any saved nudge was tuned against the short page
+    pref.set('viewFixed', true); creaseNudge = 0; pref.set('creaseNudge', 0);
+  }
   const wide = W > H * 1.08;
   document.body.classList.toggle('wide', wide);
   const bar = $('bar');
@@ -12665,10 +12702,12 @@ function layout() {
     const gap = seg ? seg.gap : 0, crease = seg && seg.crease || 0;
     document.body.classList.toggle('split', big || !!seg);
     document.body.classList.toggle('fold', !!seg); foldY = seg ? seg.y : null;
-    place('bar', sl, st, W - sl - sr, 40);
-    // screen
-    const top = st + 42, bottom = split - Math.max(crease, big ? 18 : 10);
-    const pad = Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
+    const lid = big || !!seg;                        // top half is all display
+    document.body.classList.toggle('lid', lid);
+    if (!lid) place('bar', sl, st, W - sl - sr, 40);
+    // screen: in the lid layout only the bezel's label strip sits next to the crease, the picture stays clear of it
+    const top = lid ? st + 6 : st + 42, bottom = lid ? split - 6 : split - Math.max(crease, 10);
+    const pad = lid ? 10 : Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
     const availW = W - sl - sr - 20 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
     const sc = snapScale(Math.min(availW / SW, availH / SH));
     const lw = SW * sc, lh = SH * sc;
@@ -12699,11 +12738,15 @@ function layout() {
     const pw = Math.min(D * 0.36, 66), ph = Math.max(14, pw * 0.24), py = Math.min(cTop + cH * 0.86, y1 - ph - 18);
     place('bSel', W / 2 - pw * 1.25, py, pw, ph); place('bSta', W / 2 + pw * 0.25, py, pw, ph);
     place('lSel', W / 2 - pw * 1.25 - 6, py + ph + 4, pw + 12); place('lSta', W / 2 + pw * 0.25 - 6, py + ph + 4, pw + 12);
-    place('ff', W / 2 - 34, isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6), 68, 30);
+    const ffY = isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6);
+    place('ff', W / 2 - (lid ? 56 : 34), ffY, 68, 30);
+    if (lid) { place('bar', W / 2 + 18, ffY - 5, 40, 40); place('brand', sl + 20, y1 - 34, 90); }
+    document.documentElement.style.setProperty('--toast-y', lid ? Math.round(ffY + 44) + 'px' : '');   // keep messages off the picture
     place('grille', W - sr - 76, Math.min(y1 - 44, py - 4), 60, 40);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
-    document.body.classList.remove('split'); document.body.classList.remove('fold'); foldY = null;
+    document.body.classList.remove('split'); document.body.classList.remove('fold'); document.body.classList.remove('lid'); foldY = null;
+    document.documentElement.style.setProperty('--toast-y', '');
     const top = st + 4, bottom = H - sb - 8;
     const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
     const pad = Math.max(8, H * 0.02), lblH = 24;
@@ -12738,6 +12781,7 @@ function layout() {
   }
 }
 window.addEventListener('resize', layout);
+window.addEventListener('pageshow', layout); setTimeout(layout, 300);   // safe-area values can settle after first paint
 window.addEventListener('orientationchange', () => setTimeout(layout, 120));
 if (window.viewport && window.viewport.addEventListener) try { window.viewport.addEventListener('segmentschange', layout); } catch (e) {}
 if (window.visualViewport) visualViewport.addEventListener('resize', layout);
