@@ -37,8 +37,8 @@ body{position:fixed;inset:0;
 .icon:active{background:#ffffff14}
 .icon svg{width:22px;height:22px}
 /* lid layout (split screens): the top half is all display, so the menu button and logo move to the controls half */
-body.lid #bar{padding:0;gap:0}
-body.lid #bar #logo,body.lid #bar #gtitle{display:none}
+body.lid #bar,body.wide #bar{padding:0;gap:0}
+body.lid #bar #logo,body.lid #bar #gtitle,body.wide #bar #logo,body.wide #bar #gtitle{display:none}
 #brand{display:none;font-weight:800;font-style:italic;letter-spacing:.02em;font-size:15px;color:var(--ink);opacity:.55;pointer-events:none}
 #brand i{color:var(--accent);font-style:italic}
 body.lid #brand{display:block}
@@ -54,7 +54,7 @@ body.dmg #screen{border-radius:14px 14px 40px 14px}
 #grid{position:absolute;inset:0;pointer-events:none;opacity:0;
   background-image:linear-gradient(#00000030 1px,transparent 1px),linear-gradient(90deg,#00000030 1px,transparent 1px)}
 body.grid #grid{opacity:1}
-#lbl{position:absolute;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.18em;color:#76757f;font-weight:600}
+#lbl{position:absolute;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.18em;color:#76757f;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:clip}
 /* empty state */
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
   background:#16161b;color:var(--ink);text-align:center;padding:12px}
@@ -68,7 +68,7 @@ body.grid #grid{opacity:1}
 body.split #hinge{display:block}
 /* controls */
 .ctl{touch-action:none}
-#dpad{filter:drop-shadow(0 4px 0 #0b0b0e) drop-shadow(0 10px 12px #00000060)}
+#dpad{filter:drop-shadow(0 4px 0 #0b0b0e) drop-shadow(0 10px 12px #00000060);transition:transform .06s ease-out;will-change:transform}
 #dpad .arm{position:absolute;background:linear-gradient(180deg,#383841,#2a2a31);box-shadow:inset 0 1px 0 #ffffff12}
 #dpad .v{background:linear-gradient(180deg,#383841,#2b2b32)}
 #dpad .h{left:0;right:0;top:33.5%;bottom:33.5%;border-radius:10px}
@@ -87,8 +87,8 @@ body.split #hinge{display:block}
 #dpad .g2{top:2%;bottom:66.5%;left:35%;right:35%}
 #dpad .g3{top:66.5%;bottom:2%;left:35%;right:35%}
 .round{position:absolute;border-radius:50%;background:radial-gradient(120% 120% at 35% 25%,#d9466f,var(--accent) 45%,#8d2244);
-  box-shadow:inset 0 1px 0 #ffffff30,0 4px 0 #4a1426,0 10px 20px #00000070;transition:transform .05s}
-.round.down{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff30,0 1px 0 #4a1426,0 4px 10px #00000070;filter:brightness(1.15)}
+  box-shadow:inset 0 1px 0 #ffffff30,0 4px 0 #4a1426,0 10px 20px #00000070;transition:transform .05s,box-shadow .05s}
+.round.down{transform:translateY(3px) scale(.97);box-shadow:inset 0 1px 0 #ffffff30,0 1px 0 #4a1426,0 4px 10px #00000070;filter:brightness(1.15)}
 .blab{position:absolute;font-weight:800;color:#a5a3ad;font-size:13px;letter-spacing:.08em}
 .pill{position:absolute;border-radius:999px;background:linear-gradient(180deg,#45454e,var(--pill));box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #0b0b0e;transform:rotate(-24deg)}
 .pill.down{transform:rotate(-24deg) translateY(2px);box-shadow:0 1px 0 #0b0b0e;filter:brightness(1.3)}
@@ -102,14 +102,25 @@ body.split #hinge{display:block}
 body.gba .sh{display:flex}
 .sh.down{transform:translateY(2px);box-shadow:0 1px 0 #0b0b0e;filter:brightness(1.3)}
 /* sheet */
-#scrim{position:absolute;inset:0;background:#00000088;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
-#sheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:calc(100% - var(--safe-t) - 12px);overflow:auto;z-index:11;
-  background:#1b1b21;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + var(--safe-b));transition:transform .25s cubic-bezier(.2,.8,.2,1);
-  touch-action:pan-y;-webkit-overflow-scrolling:touch;border-top:1px solid #2c2c34}
+#scrim{position:absolute;inset:0;background:#000000a0;opacity:0;pointer-events:none;transition:opacity .22s;z-index:10}
+#sheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,104%);width:min(560px,100%);max-height:calc(100% - var(--safe-t) - 10px);overflow:auto;z-index:11;
+  background:#18181d;border-radius:24px 24px 0 0;padding:0 14px calc(20px + var(--safe-b));transition:transform .28s cubic-bezier(.2,.85,.2,1),visibility 0s .28s;visibility:hidden;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-shadow:0 -1px 0 #ffffff12,0 -20px 50px #00000080}
 body.menu #scrim{opacity:1;pointer-events:auto}
-body.menu #sheet{transform:translate(-50%,0)}
-#sheet .grab{width:38px;height:5px;border-radius:3px;background:#3a3a43;margin:4px auto 10px}
-#sheet h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:16px 4px 8px;font-weight:700}
+body.menu #sheet{transform:translate(-50%,0);visibility:visible;transition:transform .28s cubic-bezier(.2,.85,.2,1)}
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;height:58px;margin:0 -14px;padding:6px 14px 0 20px;
+  background:linear-gradient(#18181d 80%,#18181d00)}
+.shead .grab{position:absolute;left:50%;top:7px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#3a3a43}
+.stitle{flex:1;font-weight:800;font-style:italic;font-size:20px;letter-spacing:.01em}
+.stitle i{color:var(--accent)}
+.done{border:0;border-radius:999px;background:#2a2a33;color:var(--ink);font-weight:700;font-size:15px;padding:9px 18px}
+.done:active{background:#34343e}
+#sheet section{margin-top:14px}
+.sech{display:flex;align-items:center;justify-content:space-between;min-height:30px;margin:0 6px 8px}
+#sheet h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0;font-weight:700}
+.add{display:flex;align-items:center;gap:5px;border:0;background:none;color:#ff7fa0;font-weight:700;font-size:15px;padding:6px 2px}
+.add svg{width:16px;height:16px}
+.add:active{opacity:.6}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{flex:1;min-width:0;border:0;border-radius:14px;background:#26262e;color:var(--ink);padding:13px 10px;font-size:15px;font-weight:600;text-align:center}
 .btn:active{background:#30303a}
@@ -117,28 +128,52 @@ body.menu #sheet{transform:translate(-50%,0)}
 .btn small{display:block;color:var(--mute);font-weight:500;font-size:11px;margin-top:2px}
 .btn.primary small{color:#ffd3df}
 .list{display:flex;flex-direction:column;gap:6px}
-.game{display:flex;align-items:center;gap:12px;background:#22222a;border-radius:14px;padding:10px 12px}
-.game .cart{width:34px;height:38px;border-radius:5px 5px 8px 5px;background:#3a3a43;display:grid;place-items:center;font-size:10px;font-weight:800;color:#cfcdd6;flex:none}
+.game{display:flex;align-items:center;gap:12px;background:#222229;border-radius:16px;padding:10px 8px 10px 12px;min-height:62px}
+.game:active{background:#2a2a32}
+.game.now{background:linear-gradient(90deg,#2d1a23,#222229 70%);box-shadow:inset 0 0 0 1px #c2365f55}
+.game .cart{width:34px;height:40px;border-radius:5px 5px 9px 5px;background:#3a3a43;display:grid;place-items:center;font-size:9.5px;font-weight:800;color:#cfcdd6;flex:none;
+  box-shadow:inset 0 -6px 0 #00000025,inset 0 1px 0 #ffffff20}
 .game .cart.c{background:linear-gradient(135deg,#6a4cff,#c2365f)}
+.game .cart.a{background:linear-gradient(135deg,#3d3f9e,#6a6fc4)}
 .game .meta{flex:1;min-width:0}
-.game .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-.game .meta span{color:var(--mute);font-size:12px}
-.game .x{border:0;background:none;color:#6d6c75;font-size:20px;width:36px;height:36px;border-radius:10px}
-.seg{display:flex;background:#26262e;border-radius:12px;padding:3px;gap:3px}
+.game .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:650}
+.game .meta span{color:var(--mute);font-size:12.5px}
+.game.now .meta span{color:#ff7fa0;font-weight:600}
+.game .x{border:0;background:none;color:#6d6c75;font-size:22px;width:40px;height:40px;border-radius:10px;flex:none}
+.empty-lib{background:#222229;border-radius:16px;padding:22px 16px;text-align:center;color:var(--mute);font-size:14px}
+.empty-lib .btn{margin-top:12px;display:inline-block;flex:none;padding:12px 22px}
+#slots{display:flex;gap:8px;margin-bottom:8px}
+.slot{flex:1;min-width:0;background:#222229;border-radius:16px;padding:10px 10px 8px;display:flex;flex-direction:column;gap:6px}
+.slot .sl{font-weight:700;font-size:14px}.slot .sl small{display:block;color:var(--mute);font-weight:500;font-size:11.5px;margin-top:1px}
+.slot .sb{display:flex;gap:5px}
+.slot button{flex:1;border:0;border-radius:10px;background:#2e2e37;color:var(--ink);font-weight:650;font-size:13px;padding:8px 0}
+.slot button:active{background:#3a3a45}
+.slot button:disabled{opacity:.35}
+#slots .note{margin:0 6px}
+.group{background:#222229;border-radius:16px;overflow:hidden}
+.group>.sw,.group>.row2{border-top:1px solid #2c2c35}
+.group>:first-child{border-top:0}
+.row2{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;padding:13px 14px;min-height:52px}
+.row2:active{background:#2a2a32}
+.row2 small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.chev{width:8px;height:8px;border-right:2px solid #5b5a63;border-top:2px solid #5b5a63;transform:rotate(45deg);margin-right:4px;flex:none}
+.seg{display:flex;background:#18181d;border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:none;color:var(--mute);padding:9px 4px;border-radius:9px;font-weight:600;font-size:13px}
 .seg button.on{background:#3a3a45;color:var(--ink)}
-.sw{display:flex;align-items:center;justify-content:space-between;background:#22222a;border-radius:14px;padding:12px 14px;margin-top:6px}
-.tog{width:48px;height:28px;border-radius:999px;background:#3a3a43;position:relative;border:0;flex:none}
-.tog::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;min-height:52px}
+.sw.col{flex-direction:column;align-items:stretch;gap:9px}
+.tog{width:50px;height:30px;border-radius:999px;background:#3a3a43;position:relative;border:0;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .18s cubic-bezier(.3,.7,.3,1.2);box-shadow:0 2px 4px #0005}
 .tog.on{background:var(--accent)}.tog.on::after{left:23px}
-.note{color:var(--mute);font-size:12px;margin:12px 4px 0}
+.note{color:var(--mute);font-size:12px;margin:16px 6px 0;line-height:1.45}
+.note.diag{font-size:10.5px;opacity:.55;margin-top:8px;-webkit-user-select:text;user-select:text}
 #toast{position:fixed;left:50%;top:var(--toast-y,calc(var(--safe-t) + 48px));transform:translate(-50%,-20px);background:#2a2a33;color:var(--ink);
   padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:all .2s;z-index:20;pointer-events:none;white-space:nowrap;
   box-shadow:0 8px 24px #00000080}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 input[type=file]{display:none}
-.sw span small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
-.seg.mini{flex:none;width:168px}.seg.mini button{padding:7px 2px;font-size:12px}
+.sw span small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.seg.mini{flex:none;width:160px}.seg.mini button{padding:7px 2px;font-size:12.5px}
 /* volume slider (lives in the bezel, like the GBA's edge slider) */
 #vol{position:absolute;display:flex;align-items:center;gap:6px;height:24px;touch-action:none;cursor:pointer}
 #vol .spk{width:22px;height:22px;color:#8b8a92;flex:none;display:grid;place-items:center}
@@ -199,6 +234,8 @@ body.glacier #vol .fill{background:linear-gradient(90deg,#8a8dbd,#e9ebf6)}
 body.glacier #vol .knob{background:repeating-linear-gradient(90deg,#e8e9f3 0 1.5px,#b8bbd6 1.5px 3px)}
 body.glacier.fold #hinge{background:linear-gradient(180deg,transparent,#3a3d7a40 45%,#ffffff60 55%,transparent)}
 body.glacier #toast{background:#2d2f55;color:#fff}
+body.glacier .add,body.glacier .game.now .meta span{color:#a9adff}
+body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box-shadow:inset 0 0 0 1px #6a6fc466}
 </style>
 </head>
 <body>
@@ -239,29 +276,49 @@ body.glacier #toast{background:#2d2f55;color:#fff}
 <button id="ff" class="ctl">▶▶ <span id="ffl">1×</span></button>
 
 <div id="scrim"></div>
-<div id="sheet">
-  <div class="grab"></div>
-  <div class="row"><button class="btn primary" id="mLoad">Load ROM<small>.gb · .gbc · .gba · .zip</small></button></div>
-  <h3>Library</h3>
-  <div class="list" id="lib"></div>
-  <h3>Save states</h3>
-  <div class="row" id="slots"></div>
-  <h3>Battery save</h3>
-  <div class="row">
-    <button class="btn" id="mExp">Export save<small>.sav inside a .zip</small></button>
-    <button class="btn" id="mImp">Import save<small>.sav or .zip</small></button>
+<div id="sheet" role="dialog" aria-label="Menu">
+  <div class="shead">
+    <div class="grab"></div>
+    <div class="stitle">Pocket<i>.</i></div>
+    <button class="done" id="mClose">Done</button>
   </div>
-  <h3>Shell</h3>
-  <div class="seg" id="shells"></div>
-  <h3>Display</h3>
-  <div class="seg" id="pals"></div>
-  <div class="sw"><span>Fold mode<small id="foldNote">Game on top, controls below the crease</small></span><div class="seg mini" id="folds"></div></div>
-  <div class="sw" id="nudgeRow"><span>Crease position<small id="nudgeNote">Line the divider up with the fold</small></span><div class="seg mini"><button id="nUp">▲ Up</button><button id="nDn">▼ Down</button><button id="nRs">Reset</button></div></div>
-  <p class="note" id="foldDiag" style="margin-top:6px;font-size:11px;opacity:.75;-webkit-user-select:text;user-select:text"></p>
-  <div class="sw"><span>LCD pixel grid</span><button class="tog" id="tGrid"></button></div>
-  <div class="sw"><span>Sound</span><button class="tog" id="tSnd"></button></div>
-  <div class="row" style="margin-top:12px"><button class="btn" id="mReset">Reset game</button></div>
-  <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Sound follows the ringer switch on some iOS versions. Controllers and keyboards work too (arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward).</p>
+  <section>
+    <div class="sech"><h3>Library</h3><button class="add" id="mLoad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add game</button></div>
+    <div class="list" id="lib"></div>
+  </section>
+  <section id="secGame">
+    <div class="sech"><h3 id="gameHead">This game</h3></div>
+    <div id="slots"></div>
+    <div class="group">
+      <button class="row2" id="mExp"><span>Export battery save<small>.sav inside a .zip</small></span><i class="chev"></i></button>
+      <button class="row2" id="mImp"><span>Import battery save<small>Replaces this game's save</small></span><i class="chev"></i></button>
+      <button class="row2" id="mReset"><span>Reset game</span><i class="chev"></i></button>
+    </div>
+  </section>
+  <section>
+    <div class="sech"><h3>Look</h3></div>
+    <div class="group">
+      <div class="sw col"><span>Shell</span><div class="seg" id="shells"></div></div>
+      <div class="sw col"><span>Game Boy palette</span><div class="seg" id="pals"></div></div>
+      <div class="sw"><span>LCD pixel grid</span><button class="tog" id="tGrid" aria-label="LCD pixel grid"></button></div>
+    </div>
+  </section>
+  <section>
+    <div class="sech"><h3>Sound &amp; feel</h3></div>
+    <div class="group">
+      <div class="sw"><span>Sound<small>Volume slider is on the screen bezel</small></span><button class="tog" id="tSnd" aria-label="Sound"></button></div>
+      <div class="sw"><span>Haptics<small>A light tick when you press a button</small></span><button class="tog" id="tHap" aria-label="Haptics"></button></div>
+    </div>
+  </section>
+  <section>
+    <div class="sech"><h3>Fold</h3></div>
+    <div class="group">
+      <div class="sw"><span>Fold mode<small id="foldNote">Game on top, controls below the crease</small></span><div class="seg mini" id="folds"></div></div>
+      <div class="sw" id="nudgeRow"><span>Crease<small id="nudgeNote">Line the divider up with the fold</small></span><div class="seg mini"><button id="nUp" aria-label="Move up">▲</button><button id="nDn" aria-label="Move down">▼</button><button id="nRs">Reset</button></div></div>
+    </div>
+  </section>
+  <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.</p>
+  <p class="note diag" id="foldDiag"></p>
 </div>
 <div id="toast"></div>
 <input type="file" id="fRom"><input type="file" id="fSav">
@@ -269,6 +326,7 @@ body.glacier #toast{background:#2d2f55;color:#fff}
 <script>
 'use strict';
 // Pocket — a Game Boy / Game Boy Color emulator core.
+const ACCESS_AT = 4;
 const FZ = 0x80, FN = 0x40, FH = 0x20, FC = 0x10;
 const TIMER_BITS = [512, 8, 32, 128];
 const DUTY = [
@@ -305,7 +363,7 @@ class APU {
     this.charge = Math.pow(0.999958, this.cps);
     const sq = () => ({ en: false, dac: false, duty: 0, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, freq: 0, timer: 0, pos: 0 });
     this.c1 = sq(); this.c2 = sq();
-    Object.assign(this.c1, { swPer: 0, swNeg: 0, swShift: 0, swT: 0, swEn: false, shadow: 0 });
+    Object.assign(this.c1, { swPer: 0, swNeg: 0, swShift: 0, swT: 0, swEn: false, shadow: 0, negUsed: false });
     this.c3 = { en: false, dac: false, len: 0, lenEn: false, volCode: 0, freq: 0, timer: 0, pos: 0 };
     this.c4 = { en: false, dac: false, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, shift: 0, w7: false, div: 0, timer: 0, lfsr: 0x7FFF };
     this.nr50 = 0x77; this.nr51 = 0xF3;
@@ -324,42 +382,53 @@ class APU {
     if (a === 0xFF26) {
       const on = !!(v & 0x80);
       if (!on && this.power) {
+        // powering off clears every register, but on DMG the length counters survive
+        const lens = [this.c1.len, this.c2.len, this.c3.len, this.c4.len];
         for (let r = 0xFF10; r <= 0xFF25; r++) this.write(r, 0);
+        [this.c1.len, this.c2.len, this.c3.len, this.c4.len] = lens;
         this.c1.en = this.c2.en = this.c3.en = this.c4.en = false;
         this.power = false;
-      } else if (on && !this.power) { this.power = true; this.fsStep = 0; }
+      } else if (on && !this.power) { this.power = true; this.fsStep = 0; this.c1.pos = this.c2.pos = this.c3.pos = 0; }
       return;
     }
-    if (!this.power && a <= 0xFF25) return;
+    if (!this.power && a <= 0xFF25) {
+      // DMG: length counters can still be loaded while the APU is off
+      if (a === 0xFF11) this.c1.len = 64 - (v & 63); else if (a === 0xFF16) this.c2.len = 64 - (v & 63);
+      else if (a === 0xFF1B) this.c3.len = 256 - v; else if (a === 0xFF20) this.c4.len = 64 - (v & 63);
+      return;
+    }
     const i = a - 0xFF10;
     if (i < 0 || i >= 0x30) return;
     this.regs[i] = v;
     const c1 = this.c1, c2 = this.c2, c3 = this.c3, c4 = this.c4;
     switch (a) {
-      case 0xFF10: c1.swPer = (v >> 4) & 7; c1.swNeg = v & 8; c1.swShift = v & 7; break;
+      case 0xFF10:
+        // leaving negate mode after a negate calculation has been used disables the channel
+        if (c1.swNeg && !(v & 8) && c1.negUsed) c1.en = false;
+        c1.swPer = (v >> 4) & 7; c1.swNeg = v & 8; c1.swShift = v & 7; break;
       case 0xFF11: c1.duty = v >> 6; c1.len = 64 - (v & 63); break;
       case 0xFF12: this.env(c1, v); break;
       case 0xFF13: c1.freq = (c1.freq & 0x700) | v; break;
-      case 0xFF14: c1.freq = (c1.freq & 0xFF) | ((v & 7) << 8); c1.lenEn = !!(v & 0x40); if (v & 0x80) this.trigSq(c1, true); break;
+      case 0xFF14: c1.freq = (c1.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c1, v, 64); if (v & 0x80) this.trigSq(c1, true); break;
       case 0xFF16: c2.duty = v >> 6; c2.len = 64 - (v & 63); break;
       case 0xFF17: this.env(c2, v); break;
       case 0xFF18: c2.freq = (c2.freq & 0x700) | v; break;
-      case 0xFF19: c2.freq = (c2.freq & 0xFF) | ((v & 7) << 8); c2.lenEn = !!(v & 0x40); if (v & 0x80) this.trigSq(c2, false); break;
+      case 0xFF19: c2.freq = (c2.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c2, v, 64); if (v & 0x80) this.trigSq(c2, false); break;
       case 0xFF1A: c3.dac = !!(v & 0x80); if (!c3.dac) c3.en = false; break;
       case 0xFF1B: c3.len = 256 - v; break;
       case 0xFF1C: c3.volCode = (v >> 5) & 3; break;
       case 0xFF1D: c3.freq = (c3.freq & 0x700) | v; break;
       case 0xFF1E:
-        c3.freq = (c3.freq & 0xFF) | ((v & 7) << 8); c3.lenEn = !!(v & 0x40);
-        if (v & 0x80) { c3.en = c3.dac; if (c3.len === 0) c3.len = 256; c3.timer = (2048 - c3.freq) * 2; c3.pos = 0; }
+        c3.freq = (c3.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c3, v, 256);
+        if (v & 0x80) { c3.en = c3.dac; c3.timer = (2048 - c3.freq) * 2; c3.pos = 0; }
         break;
       case 0xFF20: c4.len = 64 - (v & 63); break;
       case 0xFF21: this.env(c4, v); break;
       case 0xFF22: c4.shift = v >> 4; c4.w7 = !!(v & 8); c4.div = v & 7; break;
       case 0xFF23:
-        c4.lenEn = !!(v & 0x40);
+        this.lenCtl(c4, v, 64);
         if (v & 0x80) {
-          c4.en = c4.dac; if (c4.len === 0) c4.len = 64;
+          c4.en = c4.dac;
           c4.lfsr = 0x7FFF; c4.timer = NOISE_DIV[c4.div] << c4.shift;
           c4.vol = c4.envInit; c4.envT = c4.envPer || 8;
         }
@@ -372,17 +441,26 @@ class APU {
     c.envInit = v >> 4; c.envDir = v & 8; c.envPer = v & 7;
     c.dac = (v & 0xF8) !== 0; if (!c.dac) c.en = false;
   }
+  // NRx4 length handling. When the next frame-sequencer step will not clock length,
+  // enabling length clocks it once now, and a trigger reloading an empty counter loses one.
+  lenCtl(c, v, max) {
+    const was = c.lenEn, quiet = (this.fsStep & 1) === 1;
+    c.lenEn = !!(v & 0x40);
+    if (quiet && !was && c.lenEn && c.len > 0) { c.len--; if (c.len === 0 && !(v & 0x80)) c.en = false; }
+    if ((v & 0x80) && c.len === 0) c.len = c.lenEn && quiet ? max - 1 : max;
+  }
   trigSq(c, sweep) {
-    c.en = c.dac; if (c.len === 0) c.len = 64;
+    c.en = c.dac;
     c.timer = (2048 - c.freq) * 4; c.vol = c.envInit; c.envT = c.envPer || 8;
     if (sweep) {
-      c.shadow = c.freq; c.swT = c.swPer || 8; c.swEn = !!(c.swPer || c.swShift);
+      c.shadow = c.freq; c.swT = c.swPer || 8; c.swEn = !!(c.swPer || c.swShift); c.negUsed = false;
       if (c.swShift && this.sweepCalc() > 2047) c.en = false;
     }
   }
   sweepCalc() {
     const c = this.c1; let d = c.shadow >> c.swShift;
     const nf = c.swNeg ? c.shadow - d : c.shadow + d;
+    if (c.swNeg) c.negUsed = true;
     if (nf > 2047) c.en = false;
     return nf;
   }
@@ -897,19 +975,24 @@ class GameBoy {
   }
 
   // ---------------- cpu ----------------
-  f8() { const v = this.read(this.pc); if (this.haltBug) this.haltBug = false; else this.pc = (this.pc + 1) & 0xFFFF; return v; }
+  // Memory accesses inside an instruction happen on their own machine cycle, so the
+  // timer, PPU and APU are brought up to that cycle before the access (mem_timing).
+  sync() { const t = this.mc + ACCESS_AT - this.done; if (t > 0) { this.tick(t); this.done += t; } }
+  rd(a) { this.sync(); const v = this.read(a); this.mc += 4; return v; }
+  wr(a, v) { this.sync(); this.write(a, v); this.mc += 4; }
+  f8() { const v = this.read(this.pc); this.mc += 4; if (this.haltBug) this.haltBug = false; else this.pc = (this.pc + 1) & 0xFFFF; return v; }
   f16() { const lo = this.f8(); return lo | (this.f8() << 8); }
-  push(v) { this.sp = (this.sp - 1) & 0xFFFF; this.write(this.sp, v >> 8); this.sp = (this.sp - 1) & 0xFFFF; this.write(this.sp, v & 0xFF); }
-  pop() { const lo = this.read(this.sp); this.sp = (this.sp + 1) & 0xFFFF; const hi = this.read(this.sp); this.sp = (this.sp + 1) & 0xFFFF; return lo | (hi << 8); }
+  push(v) { this.mc += 4; this.sp = (this.sp - 1) & 0xFFFF; this.wr(this.sp, v >> 8); this.sp = (this.sp - 1) & 0xFFFF; this.wr(this.sp, v & 0xFF); }
+  pop() { const lo = this.rd(this.sp); this.sp = (this.sp + 1) & 0xFFFF; const hi = this.rd(this.sp); this.sp = (this.sp + 1) & 0xFFFF; return lo | (hi << 8); }
   get hl() { return (this.h << 8) | this.l; }
   set hl(v) { this.h = (v >> 8) & 0xFF; this.l = v & 0xFF; }
   getR(i) {
     switch (i) { case 0: return this.b; case 1: return this.c; case 2: return this.d; case 3: return this.e;
-      case 4: return this.h; case 5: return this.l; case 6: return this.read(this.hl); default: return this.a; }
+      case 4: return this.h; case 5: return this.l; case 6: return this.rd(this.hl); default: return this.a; }
   }
   setR(i, v) {
     switch (i) { case 0: this.b = v; break; case 1: this.c = v; break; case 2: this.d = v; break; case 3: this.e = v; break;
-      case 4: this.h = v; break; case 5: this.l = v; break; case 6: this.write(this.hl, v); break; default: this.a = v; }
+      case 4: this.h = v; break; case 5: this.l = v; break; case 6: this.wr(this.hl, v); break; default: this.a = v; }
   }
   getRR(i) {
     switch (i) { case 0: return (this.b << 8) | this.c; case 1: return (this.d << 8) | this.e; case 2: return this.hl; default: return this.sp; }
@@ -987,17 +1070,17 @@ class GameBoy {
     switch (op) {
       case 0x00: return 4;
       case 0x01: case 0x11: case 0x21: case 0x31: this.setRR(op >> 4, this.f16()); return 12;
-      case 0x02: this.write((this.b << 8) | this.c, this.a); return 8;
-      case 0x12: this.write((this.d << 8) | this.e, this.a); return 8;
-      case 0x22: { const hl = this.hl; this.write(hl, this.a); this.hl = (hl + 1) & 0xFFFF; return 8; }
-      case 0x32: { const hl = this.hl; this.write(hl, this.a); this.hl = (hl - 1) & 0xFFFF; return 8; }
+      case 0x02: this.wr((this.b << 8) | this.c, this.a); return 8;
+      case 0x12: this.wr((this.d << 8) | this.e, this.a); return 8;
+      case 0x22: { const hl = this.hl; this.wr(hl, this.a); this.hl = (hl + 1) & 0xFFFF; return 8; }
+      case 0x32: { const hl = this.hl; this.wr(hl, this.a); this.hl = (hl - 1) & 0xFFFF; return 8; }
       case 0x03: case 0x13: case 0x23: case 0x33: this.setRR(op >> 4, this.getRR(op >> 4) + 1); return 8;
       case 0x0B: case 0x1B: case 0x2B: case 0x3B: this.setRR(op >> 4, this.getRR(op >> 4) - 1); return 8;
       case 0x09: case 0x19: case 0x29: case 0x39: this.addHL(this.getRR(op >> 4)); return 8;
-      case 0x0A: this.a = this.read((this.b << 8) | this.c); return 8;
-      case 0x1A: this.a = this.read((this.d << 8) | this.e); return 8;
-      case 0x2A: { const hl = this.hl; this.a = this.read(hl); this.hl = (hl + 1) & 0xFFFF; return 8; }
-      case 0x3A: { const hl = this.hl; this.a = this.read(hl); this.hl = (hl - 1) & 0xFFFF; return 8; }
+      case 0x0A: this.a = this.rd((this.b << 8) | this.c); return 8;
+      case 0x1A: this.a = this.rd((this.d << 8) | this.e); return 8;
+      case 0x2A: { const hl = this.hl; this.a = this.rd(hl); this.hl = (hl + 1) & 0xFFFF; return 8; }
+      case 0x3A: { const hl = this.hl; this.a = this.rd(hl); this.hl = (hl - 1) & 0xFFFF; return 8; }
       case 0x04: case 0x0C: case 0x14: case 0x1C: case 0x24: case 0x2C: case 0x34: case 0x3C: {
         const r = op >> 3; this.setR(r, this.inc8(this.getR(r))); return r === 6 ? 12 : 4;
       }
@@ -1011,7 +1094,7 @@ class GameBoy {
       case 0x0F: { const c = this.a & 1; this.a = (this.a >> 1) | (c << 7); this.f = c ? FC : 0; return 4; }
       case 0x17: { const c = this.a >> 7; this.a = ((this.a << 1) | ((this.f & FC) ? 1 : 0)) & 0xFF; this.f = c ? FC : 0; return 4; }
       case 0x1F: { const c = this.a & 1; this.a = (this.a >> 1) | ((this.f & FC) ? 0x80 : 0); this.f = c ? FC : 0; return 4; }
-      case 0x08: { const a = this.f16(); this.write(a, this.sp & 0xFF); this.write((a + 1) & 0xFFFF, this.sp >> 8); return 20; }
+      case 0x08: { const a = this.f16(); this.wr(a, this.sp & 0xFF); this.wr((a + 1) & 0xFFFF, this.sp >> 8); return 20; }
       case 0x10:
         this.f8();
         if (this.cgb && (this.key1 & 1)) { this.doubleSpeed = !this.doubleSpeed; this.key1 = 0; this.divCounter = 0; }
@@ -1059,16 +1142,16 @@ class GameBoy {
       case 0xC7: case 0xCF: case 0xD7: case 0xDF: case 0xE7: case 0xEF: case 0xF7: case 0xFF:
         this.push(this.pc); this.pc = op & 0x38; return 16;
       case 0xCB: return this.cb();
-      case 0xE0: this.write(0xFF00 | this.f8(), this.a); return 12;
-      case 0xF0: this.a = this.read(0xFF00 | this.f8()); return 12;
-      case 0xE2: this.write(0xFF00 | this.c, this.a); return 8;
-      case 0xF2: this.a = this.read(0xFF00 | this.c); return 8;
+      case 0xE0: this.wr(0xFF00 | this.f8(), this.a); return 12;
+      case 0xF0: this.a = this.rd(0xFF00 | this.f8()); return 12;
+      case 0xE2: this.wr(0xFF00 | this.c, this.a); return 8;
+      case 0xF2: this.a = this.rd(0xFF00 | this.c); return 8;
       case 0xE8: this.sp = this.spOff(); return 16;
       case 0xF8: this.hl = this.spOff(); return 12;
       case 0xE9: this.pc = this.hl; return 4;
       case 0xF9: this.sp = this.hl; return 8;
-      case 0xEA: this.write(this.f16(), this.a); return 16;
-      case 0xFA: this.a = this.read(this.f16()); return 16;
+      case 0xEA: this.wr(this.f16(), this.a); return 16;
+      case 0xFA: this.a = this.rd(this.f16()); return 16;
       case 0xF3: this.ime = false; this.imeDelay = 0; return 4;
       case 0xFB: if (!this.ime) this.imeDelay = 2; return 4;
       default: return 4; // illegal opcodes act as NOP
@@ -1076,6 +1159,7 @@ class GameBoy {
   }
   step() {
     if (this.imeDelay > 0 && --this.imeDelay === 0) this.ime = true;
+    this.mc = 0; this.done = 0;
     const pending = this.ie & this.if_ & 0x1F;
     let cyc;
     if (this.halted) {
@@ -1090,7 +1174,7 @@ class GameBoy {
       this.pc = 0x40 + 8 * (31 - Math.clz32(bit));
       cyc = 20;
     } else cyc = this.exec();
-    this.tick(cyc);
+    if (cyc > this.done) this.tick(cyc - this.done);
     return cyc;
   }
   tick(c) {
@@ -12081,12 +12165,17 @@ let palName = pref.get('pal', 'Classic'); if (!PALS[palName]) palName = 'Classic
 function applyPal() { if (gb && !gb.cgb && !gb.isGba) gb.dmgPal = PALS[palName].map(c => (0xFF000000 | ((c & 255) << 16) | (c & 0xFF00) | ((c >> 16) & 255)) >>> 0); }
 
 /* ---------- audio ---------- */
+// The audio context only runs while a game is actually playing with sound on: it is
+// suspended when paused, in the menu, muted or in the background, so the audio thread
+// sleeps too. Every restart drops stale samples and fades in, so there's no pop or
+// burst of old sound, and gaps fade out instead of clicking.
 let actx = null, node = null, soundOn = pref.get('snd', true);
 let volume = Math.min(1, Math.max(0, pref.get('vol', 0.8)));
 const gain = () => (soundOn ? Math.pow(volume, 1.7) : 0);   // perceptual curve
+let fade = 0, fresh = true, holdL = 0, holdR = 0;
+const audible = () => !!gb && soundOn && volume > 0 && !paused && !document.hidden;
 function initAudio() {
-  if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
-  try {
+  if (!actx) try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     const AC = window.AudioContext || window.webkitAudioContext;
     actx = new AC({ latencyHint: 'interactive' });
@@ -12094,20 +12183,29 @@ function initAudio() {
     node.onaudioprocess = (e) => {
       const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1), n = L.length;
       const apu = gb && gb.apu;
-      if (!apu || !soundOn || paused || ffMul > 1) { L.fill(0); R.fill(0); if (apu) apu.readPos = apu.writePos; return; }
+      if (!apu || !soundOn || paused || ffMul > 1) { L.fill(0); R.fill(0); if (apu) apu.readPos = apu.writePos; fresh = true; return; }
       let avail = apu.available();
+      if (fresh) { fresh = false; fade = 0; apu.readPos = apu.writePos; avail = 0; }   // start from now, not from old sound
       const maxLag = Math.floor(actx.sampleRate * 0.12);
-      if (avail > maxLag) { apu.readPos = (apu.writePos - n - 256 + apu.bufSize) % apu.bufSize; avail = n + 256; }
+      if (avail > maxLag) { apu.readPos = (apu.writePos - n - 256 + apu.bufSize) % apu.bufSize; avail = n + 256; fade = 0; }
       let p = apu.readPos; const g = gain();
       for (let i = 0; i < n; i++) {
-        if (i < avail) { L[i] = apu.bufL[p] * g; R[i] = apu.bufR[p] * g; p = (p + 1) % apu.bufSize; }
-        else { L[i] = L[i - 1 >= 0 ? i - 1 : 0] * 0.98; R[i] = R[i - 1 >= 0 ? i - 1 : 0] * 0.98; }
+        if (i < avail) { holdL = apu.bufL[p]; holdR = apu.bufR[p]; p = (p + 1) % apu.bufSize; if (fade < 1) fade = Math.min(1, fade + 1 / 384); }
+        else { holdL *= 0.995; holdR *= 0.995; }                                   // underrun: glide to silence
+        L[i] = holdL * g * fade; R[i] = holdR * g * fade;
       }
       apu.readPos = p;
     };
     node.connect(actx.destination);
-    actx.resume().catch(() => {});
   } catch (e) { actx = null; }
+  syncAudio();
+}
+function syncAudio() {
+  const on = audible();
+  if (gb && gb.setAudio) gb.setAudio(on && ffMul === 1);
+  if (!actx) return;
+  if (on && actx.state !== 'running') { fresh = true; actx.resume().catch(() => {}); }
+  else if (!on && actx.state === 'running') actx.suspend().catch(() => {});
 }
 document.addEventListener('touchend', initAudio, { passive: true });
 document.addEventListener('click', initAudio);
@@ -12281,20 +12379,23 @@ async function startGame(id, u8, name, gba) {
   $('empty').classList.add('hide'); $('screen').classList.add('on');
   $('gtitle').textContent = prettyTitle(romName);
   $('lbl').textContent = gb.isGba ? 'GAME BOY · ADVANCE' : gb.cgb ? 'GAME BOY · COLOR' : 'DOT MATRIX · STEREO';
-  acc = 0; last = performance.now();
   paused = false; closeMenu(); keepAwake(); renderMenu();
   toast(restored ? 'Save restored from your account' : sav ? 'Save loaded' : (gb.hasBattery ? 'New game · saves automatically' : 'Ready'));
 }
 
 /* ---------- main loop ---------- */
+// The frame loop only exists while a game is running: no game, the menu open, or the
+// app in the background means no requestAnimationFrame at all (no wakeups, no heat).
 const FRAME_MS = 1000 / 59.7275;
-let acc = 0, last = performance.now();
+let acc = 0, last = performance.now(), rafId = 0;
+const running = () => !!gb && !paused && !document.hidden;
+function kick() { syncAudio(); if (!rafId && running()) { last = performance.now(); acc = 0; rafId = requestAnimationFrame(loop); } }
 function loop(now) {
-  requestAnimationFrame(loop);
-  let dt = now - last; last = now;
+  rafId = 0;
+  if (!running()) return;
+  rafId = requestAnimationFrame(loop);
+  const dt = now - last; last = now;
   pollPad();
-  if (gb && gb.setAudio) gb.setAudio(soundOn && !paused && ffMul === 1 && !document.hidden);
-  if (!gb || paused) return;
   acc += Math.min(dt, 100);
   let ran = 0;
   while (acc >= FRAME_MS && ran < 3) {
@@ -12303,41 +12404,67 @@ function loop(now) {
   }
   if (acc > FRAME_MS * 3) acc = 0;
   if (ran && imgData) blit();
+  if (perf) perf.add(performance.now() - now, ran);
 }
-requestAnimationFrame(loop);
+// ?perf in the address shows emulation time per frame, for measuring heat
+const perf = /[?&]perf\b/.test(location.search) ? (() => {
+  const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:4px;top:calc(var(--safe-t) + 2px);z-index:30;font:11px/1.2 ui-monospace,monospace;color:#9f9;background:#000a;padding:2px 5px;border-radius:4px;pointer-events:none';
+  document.body.appendChild(el); let t = 0, f = 0, n = 0, t0 = performance.now();
+  return { add(ms, ran) { t += ms; f += ran; n++; const now = performance.now(); if (now - t0 > 1000) { el.textContent = (f ? (t / f).toFixed(2) : '–') + ' ms/frame · ' + Math.round(f * 1000 / (now - t0)) + ' fps · ' + Math.round(t / (now - t0) * 100) + '% busy'; t = f = n = 0; t0 = now; } } };
+})() : null;
 setInterval(() => { if (gb && gb.ramDirty) persistSave(); }, 2000);
 function onHide() { if (gb) gb.ramDirty = true; persistSave().then(cloudPush); }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { onHide(); }
-  else { last = performance.now(); acc = 0; keepAwake(); }
+  if (document.hidden) { onHide(); touchMask = 0; owners.clear(); applyKeys(); syncAudio(); }
+  else { kick(); keepAwake(); }
 });
 window.addEventListener('pagehide', onHide);
 
 /* ---------- input ---------- */
-let touchMask = 0, keyMask = 0, padMask = 0, shownMask = -1;
+let touchMask = 0, keyMask = 0, padMask = 0, shownMask = -1, prevTouch = 0;
+/* haptics: a short tick when a finger presses a new button. Android has vibrate();
+   iOS (18+) has no vibration API, but toggling a switch control gives a system tick. */
+let hapticsOn = pref.get('haptics', true);
+const tick = (() => {
+  if (navigator.vibrate && !/iP(hone|ad|od)/.test(navigator.userAgent)) return () => navigator.vibrate(10);
+  const l = document.createElement('label'), i = document.createElement('input');
+  i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i);
+  l.style.cssText = 'position:fixed;left:-50px;top:0;width:1px;height:1px;opacity:0;overflow:hidden';
+  l.addEventListener('click', (e) => e.stopPropagation());
+  document.body.appendChild(l);
+  return () => l.click();
+})();
 function applyKeys() {
   const m = touchMask | keyMask | padMask;
+  if (hapticsOn && (touchMask & ~prevTouch)) try { tick(); } catch (e) {}
+  prevTouch = touchMask;
   if (gb) for (let b = 0, n = gb.isGba ? 10 : 8; b < n; b++) gb.setKey(b, !!(m & (1 << b)));
   if (m !== shownMask) {
     shownMask = m;
     const d = $('dpad'); d.className = 'abs ctl' + [0, 1, 2, 3].filter(b => m & (1 << b)).map(b => ' k' + b).join('');
+    // the cross rocks toward the pressed direction, like a real pivoting d-pad
+    const tx = (m & 1 ? 1 : 0) - (m & 2 ? 1 : 0), ty = (m & 8 ? 1 : 0) - (m & 4 ? 1 : 0);
+    d.style.transform = tx || ty ? `perspective(600px) rotateY(${tx * 9}deg) rotateX(${-ty * 9}deg)` : '';
     $('bA').classList.toggle('down', !!(m & 16)); $('bB').classList.toggle('down', !!(m & 32));
     $('bSel').classList.toggle('down', !!(m & 64)); $('bSta').classList.toggle('down', !!(m & 128));
     $('bL').classList.toggle('down', !!(m & 256)); $('bR').classList.toggle('down', !!(m & 512));
   }
 }
-const owners = new Map(); // touch id -> 'dpad' | 'btn'
-function dpadBits(x, y) {
+const owners = new Map(), dprev = new Map(); // touch id -> 'dpad' | 'btn', last d-pad bits
+// Directions are 8 wedges: each straight direction gets 50 degrees and each diagonal
+// 40. A finger keeps what it had until it is 6 degrees past the wedge edge, so a thumb
+// resting on a boundary doesn't flicker between straight and diagonal.
+const WEDGE = [1, 9, 8, 10, 2, 6, 4, 5];                  // R, RD, D, LD, L, LU, U, RU
+function dpadBits(x, y, prev) {
   const r = $('dpad').getBoundingClientRect();
   const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
-  if (Math.hypot(dx, dy) < r.width * 0.1) return 0;
-  const a = Math.atan2(dy, dx) * 180 / Math.PI; // -180..180, 0 = right, 90 = down
-  let m = 0;
-  if (a > -67.5 && a < 67.5) m |= 1;
-  if (a > 112.5 || a < -112.5) m |= 2;
-  if (a < -22.5 && a > -157.5) m |= 4;
-  if (a > 22.5 && a < 157.5) m |= 8;
-  return m;
+  if (Math.hypot(dx, dy) < r.width * 0.08) return 0;
+  const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;   // 0 = right, 90 = down
+  const within = (k, extra) => Math.abs(((a - k * 45) % 360 + 540) % 360 - 180) <= (k % 2 ? 20 : 25) + extra;
+  const keep = WEDGE.indexOf(prev);
+  if (keep >= 0 && within(keep, 6)) return prev;
+  for (let k = 0; k < 8; k++) if (within(k, 0)) return WEDGE[k];
+  return 0;
 }
 function btnBits(x, y) {
   // generous circular hit areas; between A and B presses both
@@ -12371,12 +12498,13 @@ function onTouch(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (e.type === 'touchstart') owners.set(t.identifier, inDpadZone(t.clientX, t.clientY) ? 'dpad' : 'btn');
-    if (e.type === 'touchend' || e.type === 'touchcancel') owners.delete(t.identifier);
+    if (e.type === 'touchend' || e.type === 'touchcancel') { owners.delete(t.identifier); dprev.delete(t.identifier); }
   }
   let m = 0;
   for (const t of e.touches) {
     const o = owners.get(t.identifier) || 'btn';
-    m |= o === 'dpad' ? dpadBits(t.clientX, t.clientY) : btnBits(t.clientX, t.clientY);
+    if (o === 'dpad') { const b = dpadBits(t.clientX, t.clientY, dprev.get(t.identifier)); dprev.set(t.identifier, b); m |= b; }
+    else m |= btnBits(t.clientX, t.clientY);
   }
   touchMask = m; applyKeys();
 }
@@ -12414,7 +12542,7 @@ function pollPad() {
 }
 
 /* fast-forward */
-function setFF(mul) { ffMul = mul; $('ff').classList.toggle('on', mul > 1); $('ffl').textContent = mul + '×'; }
+function setFF(mul) { ffMul = mul; syncAudio(); $('ff').classList.toggle('on', mul > 1); $('ffl').textContent = mul + '×'; }
 $('ff').addEventListener('click', (e) => { e.preventDefault(); setFF(ffMul === 1 ? 2 : ffMul === 2 ? 4 : 1); });
 
 /* ---------- volume slider ---------- */
@@ -12423,6 +12551,7 @@ function renderVol() {
   v.querySelector('.fill').style.width = pct + '%'; v.querySelector('.knob').style.left = pct + '%';
   v.classList.toggle('mute', !soundOn || volume === 0); v.classList.toggle('lo', volume < 0.45);
   v.setAttribute('aria-valuenow', soundOn ? pct : 0);
+  syncAudio();
 }
 {
   const v = $('vol'); let drag = null, moved = false;
@@ -12459,28 +12588,24 @@ function applyShell() {
 applyShell();
 
 /* ---------- real screen size ---------- */
-// iOS home-screen apps that draw under the status bar can report a page that is short
-// by exactly the status-bar height, leaving a dead strip along the bottom. When the
-// numbers show that signature, use the real height (100vh, or the screen itself).
+// On the iPhone Duo the home-screen app gets a page that starts at the top of the
+// screen (under the status bar) but is short by the status-bar height, and iOS draws
+// nothing below it. So everything is laid out inside the page, and only the fold uses
+// the real screen height: the crease is the middle of the panel, not of the page.
 const isApp = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 function safeInsets() {
   const c = getComputedStyle($('probe')), f = (v) => parseFloat(v) || 0;
   return { t: f(c.paddingTop), r: f(c.paddingRight), b: f(c.paddingBottom), l: f(c.paddingLeft) };
 }
-let viewFix = '';
+let shortBy = 0;           // screen height the page doesn't cover (0 when it covers it all)
 function viewSize() {
-  const W = innerWidth; let H = innerHeight; viewFix = '';
+  const W = innerWidth, H = innerHeight; shortBy = 0;
   const st = safeInsets().t;
   if (isApp() && st > 0) {
     const vh = $('vhp').getBoundingClientRect().height;
     const a = screen.width || 0, b = screen.height || 0, scr = W > H ? Math.min(a, b) : Math.max(a, b);
-    for (const [cand, src] of [[vh, '100vh'], [scr, 'screen']]) {
-      if (cand > H + 2 && Math.abs(cand - H - st) <= 6) { H = Math.round(cand); viewFix = src; break; }
-    }
+    for (const cand of [scr, vh]) if (cand > H + 2 && Math.abs(cand - H - st) <= 6) { shortBy = Math.round(cand - H); break; }
   }
-  document.body.style.height = viewFix ? H + 'px' : '';
-  document.body.style.bottom = viewFix ? 'auto' : '';
-  document.documentElement.style.height = viewFix ? H + 'px' : '';
   return { W, H };
 }
 
@@ -12491,10 +12616,11 @@ const posture = () => { try { return navigator.devicePosture ? navigator.deviceP
 try { navigator.devicePosture && navigator.devicePosture.addEventListener('change', () => layout()); } catch (e) {}
 
 /* ---------- menu ---------- */
-function openMenu() { paused = true; touchMask = 0; owners.clear(); applyKeys(); document.body.classList.add('menu'); renderMenu(); persistSave(); }
-function closeMenu() { document.body.classList.remove('menu'); paused = false; last = performance.now(); acc = 0; }
+function openMenu() { paused = true; touchMask = 0; owners.clear(); applyKeys(); syncAudio(); document.body.classList.add('menu'); $('sheet').scrollTop = 0; renderMenu(); persistSave(); }
+function closeMenu() { document.body.classList.remove('menu'); paused = false; kick(); }
 $('menuBtn').addEventListener('click', () => document.body.classList.contains('menu') ? closeMenu() : openMenu());
 $('scrim').addEventListener('click', closeMenu);
+$('mClose').addEventListener('click', closeMenu);
 const pickRom = () => { initAudio(); $('fRom').value = ''; $('fRom').click(); };
 $('loadBtn').addEventListener('click', pickRom);
 $('mLoad').addEventListener('click', pickRom);
@@ -12507,10 +12633,13 @@ function ago(t) {
 async function renderMenu() {
   const lib = (await DB.get('library')) || [];
   const L = $('lib'); L.innerHTML = '';
-  if (!lib.length) L.innerHTML = '<div class="note" style="margin:0 4px">Games you load show up here.</div>';
+  if (!lib.length) {
+    L.innerHTML = '<div class="empty-lib">Your games show up here.<br><button class="btn primary">Load a ROM</button><small style="display:block;margin-top:8px;font-size:11.5px">.gb · .gbc · .gba · .zip from Files</small></div>';
+    L.querySelector('button').onclick = pickRom;
+  }
   for (const g of lib) {
-    const row = document.createElement('div'); row.className = 'game';
-    row.innerHTML = `<div class="cart ${g.cgb || g.gba ? 'c' : ''}">${g.gba ? 'GBA' : g.cgb ? 'GBC' : 'GB'}</div><div class="meta"><b></b><span>${g.id === romId ? 'Playing' : ago(g.last)}</span></div><button class="x" aria-label="Remove">×</button>`;
+    const row = document.createElement('div'); row.className = 'game' + (g.id === romId ? ' now' : '');
+    row.innerHTML = `<div class="cart ${g.gba ? 'a' : g.cgb ? 'c' : ''}">${g.gba ? 'GBA' : g.cgb ? 'GBC' : 'GB'}</div><div class="meta"><b></b><span>${g.id === romId ? 'Playing · tap to resume' : 'Played ' + ago(g.last)}</span></div><button class="x" aria-label="Remove">×</button>`;
     row.querySelector('b').textContent = prettyTitle(g.name);
     row.addEventListener('click', async (e) => {
       if (e.target.classList.contains('x')) {
@@ -12528,12 +12657,14 @@ async function renderMenu() {
     });
     L.appendChild(row);
   }
+  $('secGame').style.display = gb ? '' : 'none';
+  $('gameHead').textContent = gb ? prettyTitle(romName) : 'This game';
   const S = $('slots'); S.innerHTML = '';
-  if (gb && gb.isGba) S.innerHTML = '<div class="note" style="margin:0 4px">Save states aren\'t available for GBA games yet. Use the in-game save, it\'s kept automatically.</div>';
-  else for (let s = 1; s <= 3; s++) {
+  if (gb && gb.isGba) S.innerHTML = '<p class="note" style="margin-top:0">Save states aren\'t available for GBA games yet. The in-game save is kept automatically.</p>';
+  else if (gb) for (let s = 1; s <= 3; s++) {
     const meta = romId ? await DB.get(`stm:${romId}:${s}`) : null;
-    const col = document.createElement('div'); col.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:6px;min-width:0';
-    col.innerHTML = `<button class="btn" data-a="save">Save ${s}<small>${meta ? ago(meta) : 'empty'}</small></button><button class="btn" data-a="load" ${meta ? '' : 'style="opacity:.4"'}>Load ${s}</button>`;
+    const col = document.createElement('div'); col.className = 'slot';
+    col.innerHTML = `<div class="sl">State ${s}<small>${meta ? ago(meta) : 'Empty'}</small></div><div class="sb"><button data-a="save">Save</button><button data-a="load" ${meta ? '' : 'disabled'}>Load</button></div>`;
     col.querySelector('[data-a=save]').onclick = async () => {
       if (!gb) return toast('Load a game first');
       await DB.set(`st:${romId}:${s}`, gb.saveState()); await DB.set(`stm:${romId}:${s}`, Date.now());
@@ -12554,7 +12685,7 @@ async function renderMenu() {
   }
   const SH = $('shells'); SH.innerHTML = '';
   for (const n of Object.keys(SHELLS)) {
-    const b = document.createElement('button'); b.textContent = n === 'Glacier' ? 'Glacier (clear)' : n; b.className = n === shell ? 'on' : '';
+    const b = document.createElement('button'); b.textContent = n; b.className = n === shell ? 'on' : '';
     b.onclick = () => { shell = n; pref.set('shell', n); applyShell(); renderMenu(); };
     SH.appendChild(b);
   }
@@ -12574,25 +12705,27 @@ async function renderMenu() {
     const sa = safeInsets(), r1 = (n) => Math.round(n * 10) / 10;
     let segs = null; try { segs = window.viewport && window.viewport.segments; } catch (e) {}
     const app = isApp(), vh = r1($('vhp').getBoundingClientRect().height);
-    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + (viewFix ? ' (using ' + parseFloat(document.body.style.height) + ' from ' + viewFix + ')' : '') + ' · vh ' + vh + ' · screen ' + screen.width + '×' + screen.height +
+    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + (shortBy ? ' (screen ' + shortBy + ' taller)' : '') + ' · vh ' + vh + ' · screen ' + screen.width + '×' + screen.height +
       ' · ' + r1(window.devicePixelRatio || 1) + 'x · safe ' + [sa.t, sa.b, sa.l, sa.r].map(r1).join('/') +
       ' · posture ' + (posture() || 'n/a') + ' · segments ' + (segs ? segs.length : 'n/a') + ' · ' + (app ? 'app' : 'browser') +
-      ' · ' + (folded ? 'crease ' + foldY + ' (' + foldSrc + ')' : wideNow ? 'off (landscape)' : 'off');
+      ' · ' + (folded ? 'crease ' + foldY + ' (' + foldSrc + ')' : wideNow ? 'off (landscape)' : 'off') + ' · ' + innerWidth + 'x' + innerHeight;
   }
   $('nudgeRow').style.display = folded ? '' : 'none';
-  $('nudgeNote').textContent = 'Auto: ' + foldSrc + (creaseNudge ? (creaseNudge > 0 ? ', ' + creaseNudge + 'pt lower' : ', ' + (-creaseNudge) + 'pt higher') : '') ;
+  $('nudgeNote').textContent = creaseNudge ? Math.abs(creaseNudge) + 'pt ' + (creaseNudge > 0 ? 'below' : 'above') + ' the ' + foldSrc : 'At the ' + foldSrc;
   $('tGrid').classList.toggle('on', document.body.classList.contains('grid'));
   $('tSnd').classList.toggle('on', soundOn);
+  $('tHap').classList.toggle('on', hapticsOn);
 }
 function nudge(d) { creaseNudge = d === 0 ? 0 : Math.max(-80, Math.min(80, creaseNudge + d)); pref.set('creaseNudge', creaseNudge); layout(); renderMenu(); flashHinge(); }
 let hingeT;
 function flashHinge() { document.body.classList.add('showHinge'); clearTimeout(hingeT); hingeT = setTimeout(() => document.body.classList.remove('showHinge'), 1500); }
 $('nUp').addEventListener('click', () => nudge(-4)); $('nDn').addEventListener('click', () => nudge(4)); $('nRs').addEventListener('click', () => nudge(0));
+$('tHap').addEventListener('click', () => { hapticsOn = !hapticsOn; pref.set('haptics', hapticsOn); renderMenu(); if (hapticsOn) try { tick(); } catch (e) {} });
 $('tGrid').addEventListener('click', () => { const on = !document.body.classList.contains('grid'); document.body.classList.toggle('grid', on); pref.set('grid', on); renderMenu(); });
 $('tSnd').addEventListener('click', () => { soundOn = !soundOn; if (soundOn && volume === 0) volume = 0.6; pref.set('snd', soundOn); pref.set('vol', volume); initAudio(); renderVol(); renderMenu(); });
 $('mReset').addEventListener('click', async () => {
   if (!gb) return;
-  confirmTap($('mReset'), 'Tap again to reset', async () => {
+  confirmTap($('mReset'), '<span>Tap again to reset</span>', async () => {
     gb.ramDirty = true; await persistSave(); const s = gb.getSave(); gb.reset(); applyPal(); if (s) gb.loadSave(s); closeMenu();
   });
 });
@@ -12629,7 +12762,7 @@ function makeZip(name, data) {
 }
 $('mImp').addEventListener('click', () => {
   if (!gb) return toast('Load a game first');
-  confirmTap($('mImp'), 'Tap again — replaces this save', () => { $('fSav').value = ''; $('fSav').click(); });
+  confirmTap($('mImp'), '<span>Tap again to replace the save</span>', () => { $('fSav').value = ''; $('fSav').click(); });
 });
 $('fSav').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f || !gb) return;
@@ -12654,14 +12787,14 @@ let foldSrc = '', foldY = null;
 function foldInfo(W, H) {
   if (foldPref === 'Off') return null;
   const seg = hingeY(H);
-  const ps = posture(), r = H / W;
+  const ps = posture(), r = (H + shortBy) / W;
   const duoInner = r > 1.25 && r < 1.65 && W >= 470;
   if (!(seg || foldPref === 'On' || ps === 'folded' || duoInner)) return null;
   // The crease is the physical middle of the panel. When the app fills the screen
   // (home-screen app) that is simply H/2, which beats anything the browser reports.
   const panelH = Math.max(screen.width || 0, screen.height || 0);
   let y;
-  if (isApp() || (panelH && Math.abs(H - panelH) <= 2)) { y = H / 2; foldSrc = 'screen centre'; }
+  if (isApp() || (panelH && Math.abs(H - panelH) <= 2)) { y = (H + shortBy) / 2; foldSrc = 'screen centre'; }
   else if (seg) { y = seg.y + seg.gap / 2; foldSrc = 'system'; }
   else {
     const g = H - panelH / 2;                       // browser chrome sits above the page
@@ -12682,15 +12815,14 @@ function sizeLcd(lw, lh) {
 function placeVol(pad, lh, lw) {
   const w = Math.max(70, Math.min(110, lw * 0.24));
   place('vol', 13 + pad, pad + lh + 1, w, 24);
-  const l = $('lbl').style; l.left = l.right = (13 + pad + w + 8) + 'px';
+  // centred under the picture when there's room, else right-aligned in the space beside the slider
+  const l = $('lbl').style, tight = lw - 2 * w - 16 < 160;
+  l.left = (13 + pad + w + 8) + 'px'; l.right = (tight ? 13 + pad : 13 + pad + w + 8) + 'px'; l.textAlign = tight ? 'right' : 'center';
   renderVol();
 }
 function layout() {
   const { W, H } = viewSize();
   const sa = safeInsets(), st = sa.t, sb = sa.b, sl = sa.l, sr = sa.r;
-  if (viewFix && !pref.get('viewFixed', false)) {          // any saved nudge was tuned against the short page
-    pref.set('viewFixed', true); creaseNudge = 0; pref.set('creaseNudge', 0);
-  }
   const wide = W > H * 1.08;
   document.body.classList.toggle('wide', wide);
   const bar = $('bar');
@@ -12745,11 +12877,13 @@ function layout() {
     place('grille', W - sr - 76, Math.min(y1 - 44, py - 4), 60, 40);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
+    // The wings are just wide enough for a thumb-sized d-pad and A/B, so the picture
+    // gets most of the height (GB ~80%, GBA as wide as the wings allow).
     document.body.classList.remove('split'); document.body.classList.remove('fold'); document.body.classList.remove('lid'); foldY = null;
     document.documentElement.style.setProperty('--toast-y', '');
-    const top = st + 4, bottom = H - sb - 8;
-    const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
-    const pad = Math.max(8, H * 0.02), lblH = 24;
+    const top = st + 6, bottom = H - sb - 6;
+    const minWing = Math.max(160, Math.min(215, W * 0.185));
+    const pad = Math.max(7, H * 0.012), lblH = 24;
     const availW = W - sl - sr - minWing * 2 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
     const sc = snapScale(Math.min(availW / SW, availH / SH));
     const lw = SW * sc, lh = SH * sc;
@@ -12760,13 +12894,11 @@ function layout() {
     $('lbl').style.top = (pad + lh + 7) + 'px';
     sizeLcd(lw, lh); placeVol(pad, lh, lw);
     const wingL = sx - sl, wingR = W - sr - (sx + sw);
-    place('bar', sl, st, Math.max(140, wingL), 40);
-    $('menuBtn').style.cssText = '';
-    const D = Math.min(wingL * 0.78, H * 0.4, 210);
+    const D = Math.min(wingL * 0.88, H * 0.4, 200);
     const cy = H * 0.55;
     const dcx = sl + wingL / 2;
     place('dpad', dcx - D / 2, cy - D / 2, D, D);
-    const Bd = Math.min(wingR * 0.33, D * 0.46, 86);
+    const Bd = Math.min(wingR * 0.38, D * 0.48, 82);
     const rc = sx + sw + wingR / 2;
     const ax = rc + Bd * 0.6, bx = rc - Bd * 0.6;
     place('bA', ax - Bd / 2, cy - Bd * 0.38 - Bd / 2, Bd, Bd);
@@ -12775,9 +12907,10 @@ function layout() {
     const pw = Math.min(D * 0.36, 62), ph = Math.max(14, pw * 0.24), py = H - sb - ph - 30;
     place('bSel', dcx - pw / 2, py, pw, ph); place('bSta', rc - pw / 2, py, pw, ph);
     place('lSel', dcx - pw / 2 - 6, py + ph + 4, pw + 12); place('lSta', rc - pw / 2 - 6, py + ph + 4, pw + 12);
-    place('ff', rc - 34, st + 6, 68, 30);
-    { const w = Math.min(wingL * 0.6, 120), h = 38; place('bL', dcx - w / 2, st + 50, w, h); place('bR', rc - w / 2, st + 50, w, h); }
-    place('grille', rc - 30, cy + Bd * 1.2, 60, 40);
+    place('bar', dcx - 20, st + 6, 40, 40);
+    place('ff', rc - 34, st + 11, 68, 30);
+    { const w = Math.min(wingL * 0.72, 120), h = 38; place('bL', dcx - w / 2, st + 56, w, h); place('bR', rc - w / 2, st + 56, w, h); }
+    place('grille', rc - 30, Math.min(cy + Bd * 1.5, py - 50), 60, 40);
   }
 }
 window.addEventListener('resize', layout);
@@ -12790,7 +12923,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (!window.claude && (location.protocol === 'https:' || location.hostname === 'localhost') && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-  const n = document.getElementById('saveNote'); if (n) n.textContent = 'Offline app: in-game saves and ROMs stay on this phone only, so export your save now and then. Controllers and keyboards work too (arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward).';
+  const n = document.getElementById('saveNote'); if (n) n.textContent = 'In-game saves and ROMs stay on this phone only, so export your save now and then. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.';
 }
 
 /* ---------- boot ---------- */
