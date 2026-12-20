@@ -248,6 +248,7 @@ body.glacier #toast{background:#2d2f55;color:#fff}
   <div class="seg" id="pals"></div>
   <div class="sw"><span>Fold mode<small id="foldNote">Game on top, controls below the crease</small></span><div class="seg mini" id="folds"></div></div>
   <div class="sw" id="nudgeRow"><span>Crease position<small id="nudgeNote">Line the divider up with the fold</small></span><div class="seg mini"><button id="nUp">▲ Up</button><button id="nDn">▼ Down</button><button id="nRs">Reset</button></div></div>
+  <p class="note" id="foldDiag" style="margin-top:6px;font-size:11px;opacity:.75;-webkit-user-select:text;user-select:text"></p>
   <div class="sw"><span>LCD pixel grid</span><button class="tog" id="tGrid"></button></div>
   <div class="sw"><span>Sound</span><button class="tog" id="tSnd"></button></div>
   <div class="row" style="margin-top:12px"><button class="btn" id="mReset">Reset game</button></div>
@@ -786,7 +787,20 @@ async function renderMenu() {
     F.appendChild(b);
   }
   const folded = document.body.classList.contains('fold');
-  $('foldNote').textContent = folded ? 'On: game on top, controls below the crease' : 'Game on top, controls below the crease';
+  const wideNow = document.body.classList.contains('wide');
+  $('foldNote').textContent = folded ? 'On: game on top, controls below the crease'
+    : wideNow && foldPref !== 'Off' ? 'Needs the screen upright: turn the phone so the hinge runs side to side'
+    : 'Game on top, controls below the crease';
+  {
+    // what the device reports, for lining fold mode up on a new phone
+    const pr = $('probe').getBoundingClientRect(), r1 = (n) => Math.round(n * 10) / 10;
+    let segs = null; try { segs = window.viewport && window.viewport.segments; } catch (e) {}
+    const app = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + ' · screen ' + screen.width + '×' + screen.height +
+      ' · ' + r1(window.devicePixelRatio || 1) + 'x · safe ' + [pr.top, innerHeight - pr.bottom, pr.left, innerWidth - pr.right].map(r1).join('/') +
+      ' · posture ' + (posture() || 'n/a') + ' · segments ' + (segs ? segs.length : 'n/a') + ' · ' + (app ? 'app' : 'browser') +
+      ' · ' + (folded ? 'crease ' + foldY + ' (' + foldSrc + ')' : wideNow ? 'off (landscape)' : 'off');
+  }
   $('nudgeRow').style.display = folded ? '' : 'none';
   $('nudgeNote').textContent = 'Auto: ' + foldSrc + (creaseNudge ? (creaseNudge > 0 ? ', ' + creaseNudge + 'pt lower' : ', ' + (-creaseNudge) + 'pt higher') : '') ;
   $('tGrid').classList.toggle('on', document.body.classList.contains('grid'));
@@ -858,7 +872,7 @@ function hingeY(H) {
 }
 // iPhone Duo inner display held upright: a ~1.4:1 screen that folds across the middle
 // (the outer display has the same shape but is much narrower, so width tells them apart)
-let foldSrc = '';
+let foldSrc = '', foldY = null;
 function foldInfo(W, H) {
   if (foldPref === 'Off') return null;
   const seg = hingeY(H);
@@ -907,7 +921,7 @@ function layout() {
     let split = seg ? seg.y : Math.round(big ? H * 0.5 : st + (H - st - sb) * 0.56);
     const gap = seg ? seg.gap : 0, crease = seg && seg.crease || 0;
     document.body.classList.toggle('split', big || !!seg);
-    document.body.classList.toggle('fold', !!seg);
+    document.body.classList.toggle('fold', !!seg); foldY = seg ? seg.y : null;
     place('bar', sl, st, W - sl - sr, 40);
     // screen
     const top = st + 42, bottom = split - Math.max(crease, big ? 18 : 10);
@@ -946,7 +960,7 @@ function layout() {
     place('grille', W - sr - 76, Math.min(y1 - 44, py - 4), 60, 40);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
-    document.body.classList.remove('split'); document.body.classList.remove('fold');
+    document.body.classList.remove('split'); document.body.classList.remove('fold'); foldY = null;
     const top = st + 4, bottom = H - sb - 8;
     const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
     const pad = Math.max(8, H * 0.02), lblH = 24;
