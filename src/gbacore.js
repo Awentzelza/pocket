@@ -5714,118 +5714,16 @@ GameBoyAdvanceInterruptHandler.prototype.updateTimers = function() {
 	this.video.updateTimers(this.cpu);
 	this.audio.updateTimers();
 	if (this.timersEnabled) {
-		var timer = this.timers[0];
-		if (timer.enable) {
-			if (this.cpu.cycles >= timer.nextEvent) {
+		// Pocket: rewritten. Upstream fired count-up (cascade) timers on every poll
+		// (nextEvent of 0 always compared as due), flooding games with timer IRQs.
+		for (var ti = 0; ti < 4; ++ti) {
+			var timer = this.timers[ti];
+			if (timer.enable && !timer.countUp && this.cpu.cycles >= timer.nextEvent) {
 				timer.lastEvent = timer.nextEvent;
 				timer.nextEvent += timer.overflowInterval;
-				this.io.registers[this.io.TM0CNT_LO >> 1] = timer.reload;
+				this.io.registers[(this.io.TM0CNT_LO + (ti << 2)) >> 1] = timer.reload;
 				timer.oldReload = timer.reload;
-
-				if (timer.doIrq) {
-					this.raiseIRQ(this.IRQ_TIMER0);
-				}
-
-				if (this.audio.enabled) {
-					if (this.audio.enableChannelA && !this.audio.soundTimerA && this.audio.dmaA >= 0) {
-						this.audio.sampleFifoA();
-					}
-
-					if (this.audio.enableChannelB && !this.audio.soundTimerB && this.audio.dmaB >= 0) {
-						this.audio.sampleFifoB();
-					}
-				}
-
-				timer = this.timers[1];
-				if (timer.countUp) {
-					if (++this.io.registers[this.io.TM1CNT_LO >> 1] == 0x10000) {
-						timer.nextEvent = this.cpu.cycles;
-					}
-				}
-			}
-		}
-
-		timer = this.timers[1];
-		if (timer.enable) {
-			if (this.cpu.cycles >= timer.nextEvent) {
-				timer.lastEvent = timer.nextEvent;
-				timer.nextEvent += timer.overflowInterval;
-				if (!timer.countUp || this.io.registers[this.io.TM1CNT_LO >> 1] == 0x10000) {
-					this.io.registers[this.io.TM1CNT_LO >> 1] = timer.reload;
-				}
-				timer.oldReload = timer.reload;
-
-				if (timer.doIrq) {
-					this.raiseIRQ(this.IRQ_TIMER1);
-				}
-
-				if (timer.countUp) {
-					timer.nextEvent = 0;
-				}
-
-				if (this.audio.enabled) {
-					if (this.audio.enableChannelA && this.audio.soundTimerA && this.audio.dmaA >= 0) {
-						this.audio.sampleFifoA();
-					}
-
-					if (this.audio.enableChannelB && this.audio.soundTimerB && this.audio.dmaB >= 0) {
-						this.audio.sampleFifoB();
-					}
-				}
-
-				timer = this.timers[2];
-				if (timer.countUp) {
-					if (++this.io.registers[this.io.TM2CNT_LO >> 1] == 0x10000) {
-						timer.nextEvent = this.cpu.cycles;
-					}
-				}
-			}
-		}
-
-		timer = this.timers[2];
-		if (timer.enable) {
-			if (this.cpu.cycles >= timer.nextEvent) {
-				timer.lastEvent = timer.nextEvent;
-				timer.nextEvent += timer.overflowInterval;
-				if (!timer.countUp || this.io.registers[this.io.TM2CNT_LO >> 1] == 0x10000) {
-					this.io.registers[this.io.TM2CNT_LO >> 1] = timer.reload;
-				}
-				timer.oldReload = timer.reload;
-
-				if (timer.doIrq) {
-					this.raiseIRQ(this.IRQ_TIMER2);
-				}
-
-				if (timer.countUp) {
-					timer.nextEvent = 0;
-				}
-
-				timer = this.timers[3];
-				if (timer.countUp) {
-					if (++this.io.registers[this.io.TM3CNT_LO >> 1] == 0x10000) {
-						timer.nextEvent = this.cpu.cycles;
-					}
-				}
-			}
-		}
-
-		timer = this.timers[3];
-		if (timer.enable) {
-			if (this.cpu.cycles >= timer.nextEvent) {
-				timer.lastEvent = timer.nextEvent;
-				timer.nextEvent += timer.overflowInterval;
-				if (!timer.countUp || this.io.registers[this.io.TM3CNT_LO >> 1] == 0x10000) {
-					this.io.registers[this.io.TM3CNT_LO >> 1] = timer.reload;
-				}
-				timer.oldReload = timer.reload;
-
-				if (timer.doIrq) {
-					this.raiseIRQ(this.IRQ_TIMER3);
-				}
-
-				if (timer.countUp) {
-					timer.nextEvent = 0;
-				}
+				this.timerOverflowed(ti);
 			}
 		}
 	}
@@ -6301,6 +6199,39 @@ GameBoyAdvanceInterruptHandler.prototype.dmaWriteControl = function(dma, control
 		currentDma.nextDest = currentDma.dest;
 		currentDma.nextCount = currentDma.count;
 		this.cpu.mmu.scheduleDma(dma, currentDma);
+	}
+};
+
+// Pocket: a timer overflowed. Raise its IRQ, feed the sound FIFOs, and tick the
+// next timer if that one is in count-up (cascade) mode.
+GameBoyAdvanceInterruptHandler.prototype.timerOverflowed = function(index) {
+	var timer = this.timers[index];
+	if (timer.doIrq) {
+		this.raiseIRQ(this.IRQ_TIMER0 + index);
+	}
+
+	if (index < 2 && this.audio.enabled) {
+		if (this.audio.enableChannelA && !this.audio.soundTimerA == !index && this.audio.dmaA >= 0) {
+			this.audio.sampleFifoA();
+		}
+
+		if (this.audio.enableChannelB && !this.audio.soundTimerB == !index && this.audio.dmaB >= 0) {
+			this.audio.sampleFifoB();
+		}
+	}
+
+	if (index < 3) {
+		var next = this.timers[index + 1];
+		if (next.enable && next.countUp) {
+			var reg = (this.io.TM0CNT_LO + ((index + 1) << 2)) >> 1;
+			if (this.io.registers[reg] == 0xFFFF) {
+				this.io.registers[reg] = next.reload;
+				next.oldReload = next.reload;
+				this.timerOverflowed(index + 1);
+			} else {
+				++this.io.registers[reg];
+			}
+		}
 	}
 };
 

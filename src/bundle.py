@@ -1,5 +1,7 @@
 import os, re, base64, json
 src = '/home/claude/pkgs/gbajs/package/js'
+TIMER_BLOCK = '\tif (this.timersEnabled) {\n\t\t// Pocket: rewritten. Upstream fired count-up (cascade) timers on every poll\n\t\t// (nextEvent of 0 always compared as due), flooding games with timer IRQs.\n\t\tfor (var ti = 0; ti < 4; ++ti) {\n\t\t\tvar timer = this.timers[ti];\n\t\t\tif (timer.enable && !timer.countUp && this.cpu.cycles >= timer.nextEvent) {\n\t\t\t\ttimer.lastEvent = timer.nextEvent;\n\t\t\t\ttimer.nextEvent += timer.overflowInterval;\n\t\t\t\tthis.io.registers[(this.io.TM0CNT_LO + (ti << 2)) >> 1] = timer.reload;\n\t\t\t\ttimer.oldReload = timer.reload;\n\t\t\t\tthis.timerOverflowed(ti);\n\t\t\t}\n\t\t}\n\t}'
+TIMER_HELPER = '// Pocket: a timer overflowed. Raise its IRQ, feed the sound FIFOs, and tick the\n// next timer if that one is in count-up (cascade) mode.\nGameBoyAdvanceInterruptHandler.prototype.timerOverflowed = function(index) {\n\tvar timer = this.timers[index];\n\tif (timer.doIrq) {\n\t\tthis.raiseIRQ(this.IRQ_TIMER0 + index);\n\t}\n\n\tif (index < 2 && this.audio.enabled) {\n\t\tif (this.audio.enableChannelA && !this.audio.soundTimerA == !index && this.audio.dmaA >= 0) {\n\t\t\tthis.audio.sampleFifoA();\n\t\t}\n\n\t\tif (this.audio.enableChannelB && !this.audio.soundTimerB == !index && this.audio.dmaB >= 0) {\n\t\t\tthis.audio.sampleFifoB();\n\t\t}\n\t}\n\n\tif (index < 3) {\n\t\tvar next = this.timers[index + 1];\n\t\tif (next.enable && next.countUp) {\n\t\t\tvar reg = (this.io.TM0CNT_LO + ((index + 1) << 2)) >> 1;\n\t\t\tif (this.io.registers[reg] == 0xFFFF) {\n\t\t\t\tthis.io.registers[reg] = next.reload;\n\t\t\t\tnext.oldReload = next.reload;\n\t\t\t\tthis.timerOverflowed(index + 1);\n\t\t\t} else {\n\t\t\t\t++this.io.registers[reg];\n\t\t\t}\n\t\t}\n\t}\n};\n\n'
 mods = ['util','memory-view','savedata','gpio','mmu','arm','thumb','core','irq','io','audio','video/software','video','keypad','sio','memory-canvas','gba']
 out = ['/* GBA.js core — Copyright (c) 2012-2013 Jeffrey Pfau, 2-clause BSD license (github.com/endrift/gbajs). Bundled for Pocket. */',
        '(function(global){', '"use strict0";',
@@ -14,6 +16,15 @@ for m in mods:
         code = code.replace('var AudioContext = null; /* window.AudioContext || window.webkitAudioContext; */',
                             'var AudioContext = GameBoyAdvanceAudio.contextFactory || null;')
         assert 'contextFactory' in code
+    if m == 'irq':
+        # Count-up (cascade) timers: upstream left nextEvent at 0, which always compared as due,
+        # so a cascade timer raised its IRQ on every poll (froze FIFA 07 after the first button press).
+        a = code.index('\tif (this.timersEnabled) {\n\t\tvar timer = this.timers[0];')
+        b = code.index('\n\n\tvar dma = this.dma[0];', a)
+        code = code[:a] + TIMER_BLOCK + code[b:]
+        anchor = 'GameBoyAdvanceInterruptHandler.prototype.timerSetReload'
+        assert code.count(anchor + ' = ') == 1
+        code = code.replace(anchor + ' = ', TIMER_HELPER + anchor + ' = ')
     if m == 'gba':
         # saves are handled by Pocket, not localStorage
         code = code.replace('GameBoyAdvance.prototype.retrieveSavedata = function() {', 'GameBoyAdvance.prototype.retrieveSavedata = function() { return false;')
