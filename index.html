@@ -42,7 +42,7 @@ body.dmg #screen{border-radius:14px 14px 40px 14px}
 #screen .led{position:absolute;width:7px;height:7px;border-radius:50%;background:#3b1820;left:12px;top:50%;margin-top:-3px}
 #screen.on .led{background:#ff3c5f;box-shadow:0 0 8px #ff3c5f}
 #lcd{position:absolute;background:#000;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #00000080,0 1px 0 1px #ffffff0a}
-#lcd canvas{width:100%;height:100%;display:block;image-rendering:auto}
+#lcd canvas{width:100%;height:100%;display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #grid{position:absolute;inset:0;pointer-events:none;opacity:0;
   background-image:linear-gradient(#00000030 1px,transparent 1px),linear-gradient(90deg,#00000030 1px,transparent 1px)}
 body.grid #grid{opacity:1}
@@ -12007,16 +12007,11 @@ global.GameBoyAdvance=__req("","gba"); global.GameBoyAdvanceAudio=__req("","audi
 'use strict';
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
-// The core writes into a native-size frame; we scale it up by a whole number with
-// nearest-neighbour, and only the final step to the display size is smoothed
-// ("sharp bilinear"). Every game pixel comes out the same size and stays crisp.
-const fr = document.createElement('canvas'), fx = fr.getContext('2d');
-fr.width = 160; fr.height = 144;
-function blit() {
-  if (imgData) fx.putImageData(imgData, 0, 0);
-  cx.imageSmoothingEnabled = false;
-  cx.drawImage(fr, 0, 0, cv.width, cv.height);
-}
+// The canvas stays at the console's native size and CSS scales it up with
+// nearest-neighbour, so each frame uploads 160x144 (or 240x160) pixels instead of
+// a canvas several times that. layout() snaps the on-screen size to a whole number
+// of device pixels per game pixel so every game pixel comes out the same size.
+function blit() { if (imgData) cx.putImageData(imgData, 0, 0); }
 let gb = null, romId = null, romName = '', paused = false, ffMul = 1, imgData = null;
 
 /* ---------- storage (IndexedDB with in-memory fallback) ---------- */
@@ -12268,7 +12263,7 @@ async function startGame(id, u8, name, gba) {
   await DB.set('library', [ent, ...lib.filter(g => g.id !== id)].slice(0, 40));
   pref.set('lastRom', id);
   // swap in atomically
-  SW = core.w; SH = core.h; fr.width = SW; fr.height = SH;
+  SW = core.w; SH = core.h;
   imgData = core.isGba ? core.imgData : new ImageData(new Uint8ClampedArray(core.fb.buffer), 160, 144);
   gb = core; romId = id; romName = title; applyPal();
   document.body.classList.toggle('gba', !!gb.isGba);
@@ -12390,6 +12385,7 @@ document.addEventListener('keyup', (e) => {
   if (e.code === 'Space') { setFF(1); return; }
   const b = KEYMAP[e.code]; if (b) { keyMask &= ~b; applyKeys(); }
 });
+window.addEventListener('blur', () => { keyMask = 0; applyKeys(); });   // key-up never arrives once focus is lost
 let padFF = false;
 function pollPad() {
   if (!navigator.getGamepads) return;
@@ -12459,7 +12455,7 @@ const posture = () => { try { return navigator.devicePosture ? navigator.deviceP
 try { navigator.devicePosture && navigator.devicePosture.addEventListener('change', () => layout()); } catch (e) {}
 
 /* ---------- menu ---------- */
-function openMenu() { paused = true; document.body.classList.add('menu'); renderMenu(); persistSave(); }
+function openMenu() { paused = true; touchMask = 0; owners.clear(); applyKeys(); document.body.classList.add('menu'); renderMenu(); persistSave(); }
 function closeMenu() { document.body.classList.remove('menu'); paused = false; last = performance.now(); acc = 0; }
 $('menuBtn').addEventListener('click', () => document.body.classList.contains('menu') ? closeMenu() : openMenu());
 $('scrim').addEventListener('click', closeMenu);
@@ -12625,10 +12621,12 @@ function foldInfo(W, H) {
   y += creaseNudge;
   return { y: Math.round(y), gap: 0, crease: 18 };
 }
+function snapScale(sc) {
+  const dpr = window.devicePixelRatio || 1, k = Math.floor(sc * dpr) / dpr;
+  return k >= sc * 0.9 ? k : sc;
+}
 function sizeLcd(lw, lh) {
-  const dpr = window.devicePixelRatio || 1;
-  const k = Math.max(1, Math.ceil(lw * dpr / SW));      // smallest whole multiple at or above the display size
-  if (cv.width !== SW * k || cv.height !== SH * k) { cv.width = SW * k; cv.height = SH * k; }
+  if (cv.width !== SW || cv.height !== SH) { cv.width = SW; cv.height = SH; }
   $('grid').style.backgroundSize = (lw / SW) + 'px ' + (lh / SH) + 'px';
   blit();
 }
@@ -12658,8 +12656,8 @@ function layout() {
     const top = st + 42, bottom = split - Math.max(crease, big ? 18 : 10);
     const pad = Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
     const availW = W - sl - sr - 20 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
-    const sc = Math.min(availW / SW, availH / SH);
-    const lw = Math.floor(SW * sc), lh = Math.floor(SH * sc);
+    const sc = snapScale(Math.min(availW / SW, availH / SH));
+    const lw = SW * sc, lh = SH * sc;
     const sw = lw + pad * 2 + 26, sh = lh + pad * 2 + lblH;
     const free = !seg && !big;                       // no hardware fold: tuck the screen up and give the room to the controls
     const sx = Math.round((W - sw) / 2), sy = free ? top + 6 : Math.round(top + (bottom - top - sh) / 2);
@@ -12696,8 +12694,8 @@ function layout() {
     const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
     const pad = Math.max(8, H * 0.02), lblH = 24;
     const availW = W - sl - sr - minWing * 2 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
-    const sc = Math.min(availW / SW, availH / SH);
-    const lw = Math.floor(SW * sc), lh = Math.floor(SH * sc);
+    const sc = snapScale(Math.min(availW / SW, availH / SH));
+    const lw = SW * sc, lh = SH * sc;
     const sw = lw + pad * 2 + 26, sh = lh + pad * 2 + lblH;
     const sx = Math.round((W - sw) / 2), sy = Math.round(top + (bottom - top - sh) / 2);
     place('screen', sx, sy, sw, sh);
