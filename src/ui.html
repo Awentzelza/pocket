@@ -36,6 +36,13 @@ body{position:fixed;inset:0;
 .icon{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:12px;padding:0}
 .icon:active{background:#ffffff14}
 .icon svg{width:22px;height:22px}
+/* lid layout (split screens): the top half is all display, so the menu button and logo move to the controls half */
+body.lid #bar{padding:0;gap:0}
+body.lid #bar #logo,body.lid #bar #gtitle{display:none}
+#brand{display:none;font-weight:800;font-style:italic;letter-spacing:.02em;font-size:15px;color:var(--ink);opacity:.55;pointer-events:none}
+#brand i{color:var(--accent);font-style:italic}
+body.lid #brand{display:block}
+body.glacier #brand{color:#2d2f55}
 /* screen */
 #screen{background:linear-gradient(180deg,#2c2c34,#222228);border-radius:16px;transition:border-radius .2s;
   box-shadow:0 1px 0 #ffffff10 inset,0 18px 40px #00000070}
@@ -125,7 +132,7 @@ body.menu #sheet{transform:translate(-50%,0)}
 .tog::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .tog.on{background:var(--accent)}.tog.on::after{left:23px}
 .note{color:var(--mute);font-size:12px;margin:12px 4px 0}
-#toast{position:fixed;left:50%;top:calc(var(--safe-t) + 48px);transform:translate(-50%,-20px);background:#2a2a33;color:var(--ink);
+#toast{position:fixed;left:50%;top:var(--toast-y,calc(var(--safe-t) + 48px));transform:translate(-50%,-20px);background:#2a2a33;color:var(--ink);
   padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:all .2s;z-index:20;pointer-events:none;white-space:nowrap;
   box-shadow:0 8px 24px #00000080}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -203,6 +210,7 @@ body.glacier #toast{background:#2d2f55;color:#fff}
   <button class="icon" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 
+<div id="brand" class="abs">Pocket<i>.</i></div>
 <div id="screen" class="abs">
   <div class="led"></div>
   <div id="lcd"><canvas id="cv" width="160" height="144"></canvas><div id="grid"></div>
@@ -921,7 +929,7 @@ function foldInfo(W, H) {
 }
 function snapScale(sc) {
   const dpr = window.devicePixelRatio || 1, k = Math.floor(sc * dpr) / dpr;
-  return k >= sc * 0.9 ? k : sc;
+  return k >= sc * 0.94 ? k : sc;
 }
 function sizeLcd(lw, lh) {
   if (cv.width !== SW || cv.height !== SH) { cv.width = SW; cv.height = SH; }
@@ -951,10 +959,12 @@ function layout() {
     const gap = seg ? seg.gap : 0, crease = seg && seg.crease || 0;
     document.body.classList.toggle('split', big || !!seg);
     document.body.classList.toggle('fold', !!seg); foldY = seg ? seg.y : null;
-    place('bar', sl, st, W - sl - sr, 40);
-    // screen
-    const top = st + 42, bottom = split - Math.max(crease, big ? 18 : 10);
-    const pad = Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
+    const lid = big || !!seg;                        // top half is all display
+    document.body.classList.toggle('lid', lid);
+    if (!lid) place('bar', sl, st, W - sl - sr, 40);
+    // screen: in the lid layout only the bezel's label strip sits next to the crease, the picture stays clear of it
+    const top = lid ? st + 6 : st + 42, bottom = lid ? split - 6 : split - Math.max(crease, 10);
+    const pad = lid ? 10 : Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
     const availW = W - sl - sr - 20 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
     const sc = snapScale(Math.min(availW / SW, availH / SH));
     const lw = SW * sc, lh = SH * sc;
@@ -985,11 +995,15 @@ function layout() {
     const pw = Math.min(D * 0.36, 66), ph = Math.max(14, pw * 0.24), py = Math.min(cTop + cH * 0.86, y1 - ph - 18);
     place('bSel', W / 2 - pw * 1.25, py, pw, ph); place('bSta', W / 2 + pw * 0.25, py, pw, ph);
     place('lSel', W / 2 - pw * 1.25 - 6, py + ph + 4, pw + 12); place('lSta', W / 2 + pw * 0.25 - 6, py + ph + 4, pw + 12);
-    place('ff', W / 2 - 34, isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6), 68, 30);
+    const ffY = isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6);
+    place('ff', W / 2 - (lid ? 56 : 34), ffY, 68, 30);
+    if (lid) { place('bar', W / 2 + 18, ffY - 5, 40, 40); place('brand', sl + 20, y1 - 34, 90); }
+    document.documentElement.style.setProperty('--toast-y', lid ? Math.round(ffY + 44) + 'px' : '');   // keep messages off the picture
     place('grille', W - sr - 76, Math.min(y1 - 44, py - 4), 60, 40);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
-    document.body.classList.remove('split'); document.body.classList.remove('fold'); foldY = null;
+    document.body.classList.remove('split'); document.body.classList.remove('fold'); document.body.classList.remove('lid'); foldY = null;
+    document.documentElement.style.setProperty('--toast-y', '');
     const top = st + 4, bottom = H - sb - 8;
     const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
     const pad = Math.max(8, H * 0.02), lblH = 24;
