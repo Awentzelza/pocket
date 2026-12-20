@@ -326,7 +326,7 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
     </div>
   </section>
   <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.</p>
-  <p class="note diag">Version 2026-12-20 · eaacbe</p>
+  <p class="note diag">Version 2026-12-20 · 02f224</p>
 </div>
 <div id="toast"></div>
 <input type="file" id="fRom"><input type="file" id="fSav">
@@ -335,6 +335,9 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
 'use strict';
 // Pocket — a Game Boy / Game Boy Color emulator core.
 const ACCESS_AT = 4;
+// Channel 3 timing (2 MHz ticks), pinned by Blargg dmg_sound 09, 10 and 12: a trigger
+// delays the first read by 3 ticks, and the CPU sees a read only within its own tick.
+const WAVE_READ_WINDOW = 2, WAVE_TRIG_CD = 1, WAVE_TRIG_DELAY = 3;
 const FZ = 0x80, FN = 0x40, FH = 0x20, FC = 0x10;
 const TIMER_BITS = [512, 8, 32, 128];
 const DUTY = [
@@ -372,12 +375,21 @@ class APU {
     const sq = () => ({ en: false, dac: false, duty: 0, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, freq: 0, timer: 0, pos: 0 });
     this.c1 = sq(); this.c2 = sq();
     Object.assign(this.c1, { swPer: 0, swNeg: 0, swShift: 0, swT: 0, swEn: false, shadow: 0, negUsed: false });
-    this.c3 = { en: false, dac: false, len: 0, lenEn: false, volCode: 0, freq: 0, timer: 0, pos: 0 };
+    // Channel 3 runs on the CPU clock (2 MHz units), not per audio sample, because DMG
+    // wave RAM access while it plays depends on the exact cycle the channel reads a byte.
+    // cd: 2 MHz ticks until the next read; buf: the byte last read; readAt: when.
+    this.c3 = { en: false, dac: false, len: 0, lenEn: false, volCode: 0, freq: 0, timer: 0, pos: 0, cd: 0, buf: 0, readAt: -99 };
+    this.cyc = 0;
     this.c4 = { en: false, dac: false, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, shift: 0, w7: false, div: 0, timer: 0, lfsr: 0x7FFF };
     this.nr50 = 0x77; this.nr51 = 0xF3;
   }
   read(a) {
-    if (a >= 0xFF30 && a <= 0xFF3F) return this.wave[a - 0xFF30];
+    if (a >= 0xFF30 && a <= 0xFF3F) {
+      // While channel 3 plays, wave RAM shows the byte the channel is on. On DMG only
+      // in the cycle the channel reads it; any other time the read gives 0xFF.
+      if (this.c3.en) return this.cgb || this.justRead() ? this.wave[this.c3.pos >> 1] : 0xFF;
+      return this.wave[a - 0xFF30];
+    }
     const i = a - 0xFF10;
     if (a === 0xFF26) {
       return 0x70 | (this.power ? 0x80 : 0) | (this.c1.en ? 1 : 0) | (this.c2.en ? 2 : 0) | (this.c3.en ? 4 : 0) | (this.c4.en ? 8 : 0);
@@ -386,7 +398,10 @@ class APU {
     return 0xFF;
   }
   write(a, v) {
-    if (a >= 0xFF30 && a <= 0xFF3F) { this.wave[a - 0xFF30] = v; return; }
+    if (a >= 0xFF30 && a <= 0xFF3F) {
+      if (this.c3.en) { if (this.cgb || this.justRead()) this.wave[this.c3.pos >> 1] = v; return; }   // same rule for writes
+      this.wave[a - 0xFF30] = v; return;
+    }
     if (a === 0xFF26) {
       const on = !!(v & 0x80);
       if (!on && this.power) {
@@ -428,7 +443,15 @@ class APU {
       case 0xFF1D: c3.freq = (c3.freq & 0x700) | v; break;
       case 0xFF1E:
         c3.freq = (c3.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c3, v, 256);
-        if (v & 0x80) { c3.en = c3.dac; c3.timer = (2048 - c3.freq) * 2; c3.pos = 0; }
+        if (v & 0x80) {
+          // DMG: retriggering in the cycle the channel reads a byte rewrites the start of wave RAM
+          if (!this.cgb && c3.en && c3.cd === WAVE_TRIG_CD) {
+            const o = ((c3.pos + 1) >> 1) & 15;
+            if (o < 4) this.wave[0] = this.wave[o];
+            else for (let k = 0; k < 4; k++) this.wave[k] = this.wave[(o & 12) + k];
+          }
+          c3.en = c3.dac; c3.pos = 0; c3.cd = (2048 - c3.freq) + WAVE_TRIG_DELAY;
+        }
         break;
       case 0xFF20: c4.len = 64 - (v & 63); break;
       case 0xFF21: this.env(c4, v); break;
@@ -499,7 +522,20 @@ class APU {
     }
     this.fsStep = (s + 1) & 7;
   }
+  justRead() { return this.cyc - this.c3.readAt < WAVE_READ_WINDOW; }
   step(t) {
+    const c3 = this.c3;
+    if (c3.en) {
+      let ticks = t >> 1;
+      while (ticks >= c3.cd) {                    // reads due inside this step
+        ticks -= c3.cd;
+        c3.pos = (c3.pos + 1) & 31; c3.buf = this.wave[c3.pos >> 1];
+        c3.readAt = this.cyc + t - ticks * 2;
+        c3.cd = 2048 - c3.freq;
+      }
+      c3.cd -= ticks;
+    }
+    this.cyc += t;
     this.fsClock += t;
     if (this.fsClock >= 8192) { this.fsClock -= 8192; if (this.power) this.frameSeq(); }
     this.sampleClock += t;
@@ -514,9 +550,8 @@ class APU {
     if (c1.en && c1.dac) o1 = DUTY[c1.duty][c1.pos] * c1.vol;
     { const p = (2048 - c2.freq) * 4; c2.timer -= cps; if (c2.timer <= 0) { const n = Math.floor(-c2.timer / p) + 1; c2.timer += n * p; c2.pos = (c2.pos + n) & 7; } }
     if (c2.en && c2.dac) o2 = DUTY[c2.duty][c2.pos] * c2.vol;
-    { const p = (2048 - c3.freq) * 2; c3.timer -= cps; if (c3.timer <= 0) { const n = Math.floor(-c3.timer / p) + 1; c3.timer += n * p; c3.pos = (c3.pos + n) & 31; } }
     if (c3.en && c3.dac && c3.volCode) {
-      const b = this.wave[c3.pos >> 1]; const s = (c3.pos & 1) ? (b & 15) : (b >> 4);
+      const b = c3.buf; const s = (c3.pos & 1) ? (b & 15) : (b >> 4);
       o3 = s >> (c3.volCode - 1);
     }
     if (c4.shift < 14) {
@@ -613,7 +648,7 @@ class GameBoy {
     this.doubleSpeed = false; this.key1 = 0;
     this.hdmaSrc = 0; this.hdmaDst = 0; this.hdmaActive = false; this.hdmaLeft = 0; this.hdmaRegs = new Uint8Array(4);
     this.frameCount = 0;
-    this.apu.reset();
+    this.apu.cgb = cgb; this.apu.reset();
     this.fb.fill(this.dmgPal[0]);
     this.ramDirty = false;
   }
@@ -1274,6 +1309,12 @@ class GameBoy {
     const ap = o.apu; delete o.apu; delete o.v;
     GameBoy.dec(this, o);
     GameBoy.dec(this.apu, ap);
+    // states saved before channel 3 ran on the CPU clock lack these
+    const c3 = this.apu.c3;
+    if (!(c3.cd > 0)) c3.cd = 2048 - c3.freq;
+    if (typeof c3.buf !== 'number') c3.buf = this.apu.wave[c3.pos >> 1];
+    if (typeof c3.readAt !== 'number' || typeof this.apu.cyc !== 'number') { this.apu.cyc = 0; c3.readAt = -99; }
+    this.apu.cgb = this.cgb;
     this.updateBanks();
   }
 }
