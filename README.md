@@ -14,3 +14,7 @@ GBA support uses GBA.js by Jeffrey Pfau (2-clause BSD), see LICENSE-GBAJS.
 - Two shells: Midnight and Glacier (a clear, lavender Game Boy look)
 - Fold mode for the iPhone Duo inner screen: game above the crease, controls below (Auto / On / Off in the menu)
 - Volume slider on the screen bezel; tap the speaker to mute
+
+## Also here
+
+**Field Notes: Sawtooth**, a wildlife photography game, lives at [`field-notes/`](field-notes/) and installs as its own home-screen app.
