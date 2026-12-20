@@ -307,7 +307,7 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
     <div class="sech"><h3>Sound &amp; feel</h3></div>
     <div class="group">
       <div class="sw"><span>Sound<small>Volume slider is on the screen bezel</small></span><button class="tog" id="tSnd" aria-label="Sound"></button></div>
-      <div class="sw"><span>Haptics<small>A light tick when you press a button</small></span><button class="tog" id="tHap" aria-label="Haptics"></button></div>
+      <div class="sw"><span>Haptics<small id="hapNote">A light tick when you press a button</small></span><button class="tog" id="tHap" aria-label="Haptics"></button></div>
     </div>
   </section>
   <section>
@@ -315,6 +315,12 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
     <div class="group">
       <div class="sw"><span>Fold mode<small id="foldNote">Game on top, controls below the crease</small></span><div class="seg mini" id="folds"></div></div>
       <div class="sw" id="nudgeRow"><span>Crease<small id="nudgeNote">Line the divider up with the fold</small></span><div class="seg mini"><button id="nUp" aria-label="Move up">▲</button><button id="nDn" aria-label="Move down">▼</button><button id="nRs">Reset</button></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sech"><h3>Diagnostics</h3></div>
+    <div class="group">
+      <div class="sw"><span>Frame time<small>How hard the phone works per frame, at the top of the screen</small></span><button class="tog" id="tPerf" aria-label="Frame time"></button></div>
     </div>
   </section>
   <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.</p>
@@ -634,14 +640,25 @@ function loop(now) {
   }
   if (acc > FRAME_MS * 3) acc = 0;
   if (ran && imgData) blit();
-  if (perf) perf.add(performance.now() - now, ran);
+  if (perf.on) perf.add(performance.now() - now, ran);
 }
-// ?perf in the address shows emulation time per frame, for measuring heat
-const perf = /[?&]perf\b/.test(location.search) ? (() => {
-  const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:4px;top:calc(var(--safe-t) + 2px);z-index:30;font:11px/1.2 ui-monospace,monospace;color:#9f9;background:#000a;padding:2px 5px;border-radius:4px;pointer-events:none';
-  document.body.appendChild(el); let t = 0, f = 0, n = 0, t0 = performance.now();
-  return { add(ms, ran) { t += ms; f += ran; n++; const now = performance.now(); if (now - t0 > 1000) { el.textContent = (f ? (t / f).toFixed(2) : '–') + ' ms/frame · ' + Math.round(f * 1000 / (now - t0)) + ' fps · ' + Math.round(t / (now - t0) * 100) + '% busy'; t = f = n = 0; t0 = now; } } };
-})() : null;
+// Frame time readout (menu: Diagnostics), for measuring heat on the device.
+// "ms/frame" is emulation time per game frame; a frame lasts 16.7 ms.
+const perf = (() => {
+  const el = document.createElement('div'); el.id = 'perf';
+  el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:var(--toast-y,calc(var(--safe-t) + 2px));z-index:19;font:600 11px/1.2 ui-monospace,Menlo,monospace;color:#9f9;background:#000b;padding:3px 7px;border-radius:6px;pointer-events:none;display:none;white-space:nowrap';
+  document.body.appendChild(el); let t = 0, f = 0, t0 = performance.now();
+  const o = {
+    on: false,
+    set(v) { o.on = v; el.style.display = v ? '' : 'none'; el.textContent = 'measuring…'; t = f = 0; t0 = performance.now(); },
+    add(ms, ran) {
+      t += ms; f += ran; const now = performance.now();
+      if (now - t0 > 1000) { el.textContent = (f ? (t / f).toFixed(1) : '–') + ' ms/frame · ' + Math.round(f * 1000 / (now - t0)) + ' fps · ' + Math.round(t / (now - t0) * 100) + '% busy' + (ffMul > 1 ? ' · ' + ffMul + '×' : ''); t = f = 0; t0 = now; }
+    }
+  };
+  return o;
+})();
+perf.set(pref.get('perf', false) || /[?&]perf\b/.test(location.search));
 setInterval(() => { if (gb && gb.ramDirty) persistSave(); }, 2000);
 function onHide() { if (gb) gb.ramDirty = true; persistSave().then(cloudPush); }
 document.addEventListener('visibilitychange', () => {
@@ -652,21 +669,22 @@ window.addEventListener('pagehide', onHide);
 
 /* ---------- input ---------- */
 let touchMask = 0, keyMask = 0, padMask = 0, shownMask = -1, prevTouch = 0;
-/* haptics: a short tick when a finger presses a new button. Android has vibrate();
-   iOS (18+) has no vibration API, but toggling a switch control gives a system tick. */
+/* haptics. Android: vibrate() as a finger presses a new button. iOS has no vibration
+   API; the only tick a page can get is from a switch control being toggled, and iOS
+   only allows that inside a user gesture, which a touch becomes when the finger lifts.
+   So on iOS the tick comes as a button is released. */
 let hapticsOn = pref.get('haptics', true);
-const tick = (() => {
-  if (navigator.vibrate && !/iP(hone|ad|od)/.test(navigator.userAgent)) return () => navigator.vibrate(10);
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const vibrates = !IOS && !!navigator.vibrate;
+function tick() {
+  if (vibrates) { navigator.vibrate(10); return; }
   const l = document.createElement('label'), i = document.createElement('input');
-  i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i);
-  l.style.cssText = 'position:fixed;left:-50px;top:0;width:1px;height:1px;opacity:0;overflow:hidden';
-  l.addEventListener('click', (e) => e.stopPropagation());
-  document.body.appendChild(l);
-  return () => l.click();
-})();
-function applyKeys() {
+  i.type = 'checkbox'; i.setAttribute('switch', ''); l.setAttribute('aria-hidden', 'true'); l.style.display = 'none';
+  l.appendChild(i); document.head.appendChild(l); l.click(); l.remove();
+}
+function applyKeys(released) {
   const m = touchMask | keyMask | padMask;
-  if (hapticsOn && (touchMask & ~prevTouch)) try { tick(); } catch (e) {}
+  if (hapticsOn && (vibrates ? (touchMask & ~prevTouch) : released)) try { tick(); } catch (e) {}
   prevTouch = touchMask;
   if (gb) for (let b = 0, n = gb.isGba ? 10 : 8; b < n; b++) gb.setKey(b, !!(m & (1 << b)));
   if (m !== shownMask) {
@@ -736,7 +754,8 @@ function onTouch(e) {
     if (o === 'dpad') { const b = dpadBits(t.clientX, t.clientY, dprev.get(t.identifier)); dprev.set(t.identifier, b); m |= b; }
     else m |= btnBits(t.clientX, t.clientY);
   }
-  touchMask = m; applyKeys();
+  const released = (e.type === 'touchend' || e.type === 'touchcancel') && (touchMask & ~m);
+  touchMask = m; applyKeys(released);
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(ev, onTouch, { passive: false });
 // mouse fallback (desktop testing)
@@ -945,12 +964,15 @@ async function renderMenu() {
   $('tGrid').classList.toggle('on', document.body.classList.contains('grid'));
   $('tSnd').classList.toggle('on', soundOn);
   $('tHap').classList.toggle('on', hapticsOn);
+  $('tPerf').classList.toggle('on', perf.on);
+  $('hapNote').textContent = vibrates ? 'A light buzz when you press a button' : 'A light tick as you let go of a button (iOS 18 or later)';
 }
 function nudge(d) { creaseNudge = d === 0 ? 0 : Math.max(-80, Math.min(80, creaseNudge + d)); pref.set('creaseNudge', creaseNudge); layout(); renderMenu(); flashHinge(); }
 let hingeT;
 function flashHinge() { document.body.classList.add('showHinge'); clearTimeout(hingeT); hingeT = setTimeout(() => document.body.classList.remove('showHinge'), 1500); }
 $('nUp').addEventListener('click', () => nudge(-4)); $('nDn').addEventListener('click', () => nudge(4)); $('nRs').addEventListener('click', () => nudge(0));
 $('tHap').addEventListener('click', () => { hapticsOn = !hapticsOn; pref.set('haptics', hapticsOn); renderMenu(); if (hapticsOn) try { tick(); } catch (e) {} });
+$('tPerf').addEventListener('click', () => { perf.set(!perf.on); pref.set('perf', perf.on); renderMenu(); });
 $('tGrid').addEventListener('click', () => { const on = !document.body.classList.contains('grid'); document.body.classList.toggle('grid', on); pref.set('grid', on); renderMenu(); });
 $('tSnd').addEventListener('click', () => { soundOn = !soundOn; if (soundOn && volume === 0) volume = 0.6; pref.set('snd', soundOn); pref.set('vol', volume); initAudio(); renderVol(); renderMenu(); });
 $('mReset').addEventListener('click', async () => {
