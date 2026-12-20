@@ -44,6 +44,7 @@ body.lid #bar #logo,body.lid #bar #gtitle,body.wide #bar #logo,body.wide #bar #g
 body.lid #brand{display:block}
 body.glacier #brand{color:#2d2f55}
 body.perfon #gtitle{visibility:hidden}
+body.menu #perf{display:none!important}
 /* screen */
 #screen{background:linear-gradient(180deg,#2c2c34,#222228);border-radius:16px;transition:border-radius .2s;
   box-shadow:0 1px 0 #ffffff10 inset,0 18px 40px #00000070}
@@ -325,7 +326,7 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
     </div>
   </section>
   <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.</p>
-  <p class="note diag"><b>Version 2026-12-20 · 59b902</b><br><span id="foldDiag"></span></p>
+  <p class="note diag">Version 2026-12-20 · eaacbe</p>
 </div>
 <div id="toast"></div>
 <input type="file" id="fRom"><input type="file" id="fSav">
@@ -12648,16 +12649,6 @@ async function renderMenu() {
   $('foldNote').textContent = folded ? 'On: game on top, controls below the crease'
     : wideNow && foldPref !== 'Off' ? 'Needs the screen upright: turn the phone so the hinge runs side to side'
     : 'Game on top, controls below the crease';
-  {
-    // what the device reports, for lining fold mode up on a new phone
-    const sa = safeInsets(), r1 = (n) => Math.round(n * 10) / 10;
-    let segs = null; try { segs = window.viewport && window.viewport.segments; } catch (e) {}
-    const app = isApp(), vh = r1($('vhp').getBoundingClientRect().height);
-    $('foldDiag').textContent = 'Fold info: view ' + innerWidth + '×' + innerHeight + (shortBy ? ' (screen ' + shortBy + ' taller)' : '') + ' · vh ' + vh + ' · screen ' + screen.width + '×' + screen.height +
-      ' · ' + r1(window.devicePixelRatio || 1) + 'x · safe ' + [sa.t, sa.b, sa.l, sa.r].map(r1).join('/') +
-      ' · posture ' + (posture() || 'n/a') + ' · segments ' + (segs ? segs.length : 'n/a') + ' · ' + (app ? 'app' : 'browser') +
-      ' · ' + (folded ? 'crease ' + foldY + ' (' + foldSrc + ')' : wideNow ? 'off (landscape)' : 'off') + ' · ' + innerWidth + 'x' + innerHeight;
-  }
   $('nudgeRow').style.display = folded ? '' : 'none';
   $('nudgeNote').textContent = creaseNudge ? Math.abs(creaseNudge) + 'pt ' + (creaseNudge > 0 ? 'below' : 'above') + ' the ' + foldSrc : 'At the ' + foldSrc;
   $('tGrid').classList.toggle('on', document.body.classList.contains('grid'));
