@@ -308,7 +308,7 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
     <div class="sech"><h3>Sound &amp; feel</h3></div>
     <div class="group">
       <div class="sw"><span>Sound<small>Volume slider is on the screen bezel</small></span><button class="tog" id="tSnd" aria-label="Sound"></button></div>
-      <div class="sw"><span>Haptics<small id="hapNote">A light tick when you press a button</small></span><button class="tog" id="tHap" aria-label="Haptics"></button></div>
+      <div class="sw" id="hapRow"><span>Haptics<small>A light buzz when you press a button</small></span><button class="tog" id="tHap" aria-label="Haptics"></button></div>
     </div>
   </section>
   <section>
@@ -12441,22 +12441,16 @@ window.addEventListener('pagehide', onHide);
 
 /* ---------- input ---------- */
 let touchMask = 0, keyMask = 0, padMask = 0, shownMask = -1, prevTouch = 0;
-/* haptics. Android: vibrate() as a finger presses a new button. iOS has no vibration
-   API; the only tick a page can get is from a switch control being toggled, and iOS
-   only allows that inside a user gesture, which a touch becomes when the finger lifts.
-   So on iOS the tick comes as a button is released. */
+/* haptics: a short buzz as a finger presses a new button, where the browser can
+   vibrate (Android). iOS gives web pages no way to do this (a switch-toggle trick was
+   tried and gave nothing on the device), so the setting is hidden there. */
 let hapticsOn = pref.get('haptics', true);
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const vibrates = !IOS && !!navigator.vibrate;
-function tick() {
-  if (vibrates) { navigator.vibrate(10); return; }
-  const l = document.createElement('label'), i = document.createElement('input');
-  i.type = 'checkbox'; i.setAttribute('switch', ''); l.setAttribute('aria-hidden', 'true'); l.style.display = 'none';
-  l.appendChild(i); document.head.appendChild(l); l.click(); l.remove();
-}
-function applyKeys(released) {
+const vibrates = !IOS && typeof navigator.vibrate === 'function';
+function tick() { if (vibrates) navigator.vibrate(10); }
+function applyKeys() {
   const m = touchMask | keyMask | padMask;
-  if (hapticsOn && (vibrates ? (touchMask & ~prevTouch) : released)) try { tick(); } catch (e) {}
+  if (hapticsOn && vibrates && (touchMask & ~prevTouch)) try { tick(); } catch (e) {}
   prevTouch = touchMask;
   if (gb) for (let b = 0, n = gb.isGba ? 10 : 8; b < n; b++) gb.setKey(b, !!(m & (1 << b)));
   if (m !== shownMask) {
@@ -12526,8 +12520,7 @@ function onTouch(e) {
     if (o === 'dpad') { const b = dpadBits(t.clientX, t.clientY, dprev.get(t.identifier)); dprev.set(t.identifier, b); m |= b; }
     else m |= btnBits(t.clientX, t.clientY);
   }
-  const released = (e.type === 'touchend' || e.type === 'touchcancel') && (touchMask & ~m);
-  touchMask = m; applyKeys(released);
+  touchMask = m; applyKeys();
 }
 for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(ev, onTouch, { passive: false });
 // mouse fallback (desktop testing)
@@ -12737,7 +12730,7 @@ async function renderMenu() {
   $('tSnd').classList.toggle('on', soundOn);
   $('tHap').classList.toggle('on', hapticsOn);
   $('tPerf').classList.toggle('on', perf.on);
-  $('hapNote').textContent = vibrates ? 'A light buzz when you press a button' : 'A light tick as you let go of a button (iOS 18 or later)';
+  $('hapRow').style.display = vibrates ? '' : 'none';
 }
 function nudge(d) { creaseNudge = d === 0 ? 0 : Math.max(-80, Math.min(80, creaseNudge + d)); pref.set('creaseNudge', creaseNudge); layout(); renderMenu(); flashHinge(); }
 let hingeT;
