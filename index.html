@@ -321,11 +321,11 @@ body.glacier .game.now{background:linear-gradient(90deg,#24254a,#222229 70%);box
   <section>
     <div class="sech"><h3>Diagnostics</h3></div>
     <div class="group">
-      <div class="sw"><span>Frame time<small>How hard the phone works per frame, at the top of the screen</small></span><button class="tog" id="tPerf" aria-label="Frame time"></button></div>
+      <div class="sw"><span>Frame time<small>How hard the phone works for each frame, shown while you play</small></span><button class="tog" id="tPerf" aria-label="Frame time"></button></div>
     </div>
   </section>
   <p class="note" id="saveNote">In-game saves are kept on this device and backed up to your Claude account. ROM files stay on this device only. Controllers and keyboards work too: arrows, Z/X for B/A, A/S for L/R, Enter, Shift, Space for fast-forward.</p>
-  <p class="note diag" id="foldDiag"></p>
+  <p class="note diag"><b>Version 2026-12-20 · 59b902</b><br><span id="foldDiag"></span></p>
 </div>
 <div id="toast"></div>
 <input type="file" id="fRom"><input type="file" id="fSav">
@@ -12524,11 +12524,14 @@ function renderVol() {
 }
 
 /* ---------- shells ---------- */
-const SHELLS = { Midnight: '#121215', Glacier: '#bcc0e3' };
+const SHELLS = { Midnight: '#121215', Glacier: '#b4b8de' };
 let shell = pref.get('shell', 'Midnight'); if (!SHELLS[shell]) shell = 'Midnight';
 function applyShell() {
   document.body.classList.toggle('glacier', shell === 'Glacier');
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = SHELLS[shell];
+  // iOS paints any part of the screen the page doesn't cover (the Duo's bottom strip)
+  // with the root background, so it follows the shell instead of staying black
+  document.documentElement.style.background = SHELLS[shell];
 }
 applyShell();
 
