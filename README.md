@@ -7,3 +7,10 @@ Open the site in Safari, then Share → Add to Home Screen. After the first load
 No ROMs are included. Load your own `.gb`, `.gbc`, `.gba` or `.zip` from Files.
 
 GBA support uses GBA.js by Jeffrey Pfau (2-clause BSD), see LICENSE-GBAJS.
+
+## Features
+
+- Sharp pixel scaling, optional LCD grid, four Game Boy palettes
+- Two shells: Midnight and Glacier (a clear, lavender Game Boy look)
+- Fold mode for the iPhone Duo inner screen: game above the crease, controls below (Auto / On / Off in the menu)
+- Volume slider on the screen bezel; tap the speaker to mute

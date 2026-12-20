@@ -129,6 +129,67 @@ body.menu #sheet{transform:translate(-50%,0)}
   box-shadow:0 8px 24px #00000080}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 input[type=file]{display:none}
+.sw span small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
+.seg.mini{flex:none;width:168px}.seg.mini button{padding:7px 2px;font-size:12px}
+/* volume slider (lives in the bezel, like the GBA's edge slider) */
+#vol{position:absolute;display:flex;align-items:center;gap:6px;height:24px;touch-action:none;cursor:pointer}
+#vol .spk{width:22px;height:22px;color:#8b8a92;flex:none;display:grid;place-items:center}
+#vol .spk svg{width:17px;height:17px}
+#vol .mx{display:none}
+#vol.mute .mx{display:inline}#vol.mute .w1,#vol.mute .w2{display:none}
+#vol.lo .w2{display:none}
+#vol .trk{position:relative;flex:1;height:6px;border-radius:3px;background:#17171c;box-shadow:inset 0 1px 2px #000a}
+#vol .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#6d2a42,var(--accent))}
+#vol.mute .fill{opacity:.25}
+#vol .knob{position:absolute;top:50%;width:12px;height:16px;margin:-8px 0 0 -6px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,#56565f 0 1.5px,#3c3c45 1.5px 3px);box-shadow:0 1px 0 #0009,inset 0 1px 0 #ffffff20}
+#grille{display:none;pointer-events:none;gap:5px;transform:rotate(-30deg)}
+#grille i{display:block;width:5px;border-radius:3px;background:#00000040;box-shadow:inset 0 1px 1px #00000060}
+/* fold mode: the crease */
+body.fold #hinge{height:10px;margin-top:-5px;background:linear-gradient(180deg,transparent,#00000040 45%,#ffffff12 55%,transparent)}
+
+/* ================= Glacier: the clear lavender shell ================= */
+body.glacier{--accent:#6a6fc4;--accent2:#555aa8;
+  background:
+    radial-gradient(90% 55% at 30% 18%,#ffffff55,transparent 60%),
+    radial-gradient(70% 50% at 80% 85%,#ffffff40,transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%237277b4' stroke-opacity='.28' stroke-width='2.2'%3E%3Cpath d='M0 40h60l20 20h70l15-15h75M20 120h40l25-25h40M120 0v30l20 20v60l-15 15v40M200 60v50l-20 20h-40M0 190h50l20-20h60l20 20h90M90 240v-30l15-15h50l15-15V140M230 130v60M30 0v20l20 20'/%3E%3Cg fill='%237277b4' fill-opacity='.22' stroke='none'%3E%3Ccircle cx='60' cy='40' r='4'/%3E%3Ccircle cx='165' cy='45' r='4'/%3E%3Ccircle cx='125' cy='95' r='4'/%3E%3Ccircle cx='140' cy='130' r='4'/%3E%3Ccircle cx='50' cy='190' r='4'/%3E%3Ccircle cx='170' cy='180' r='4'/%3E%3Ccircle cx='230' cy='190' r='4'/%3E%3C/g%3E%3Cg stroke-opacity='.18' stroke-width='9'%3E%3Ccircle cx='200' cy='22' r='9'/%3E%3Ccircle cx='24' cy='150' r='9'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(160deg,#cfd1ec 0%,#b4b8de 45%,#a9addb 70%,#bfc2e6 100%)}
+body.glacier #logo{color:#2d2f55}
+body.glacier #gtitle{color:#4a4d82}
+body.glacier .icon{color:#2d2f55}
+body.glacier .icon:active{background:#2d2f5514}
+body.glacier #screen{background:linear-gradient(180deg,#2a2b3c,#1b1c29);box-shadow:inset 0 1px 0 #ffffff1a,0 0 0 3px #ffffff30,0 14px 34px #3a3d7a55}
+body.glacier #lbl{color:#f2f2f7;font-style:italic;font-weight:900;letter-spacing:.02em;font-size:12px;
+  font-family:"Arial Black","Helvetica Neue",-apple-system,sans-serif;text-transform:uppercase}
+body.glacier #screen.on .led{background:#9be15d;box-shadow:0 0 8px #9be15d}
+body.glacier #screen .led{background:#2c3a23}
+body.glacier #dpad{filter:drop-shadow(0 3px 0 #8f93c4) drop-shadow(0 8px 10px #4a4e8a40)}
+body.glacier #dpad .arm{background:linear-gradient(180deg,#fbfbfe,#e2e3ef);box-shadow:inset 0 1px 0 #fff}
+body.glacier #dpad .hub{background:radial-gradient(circle at 50% 40%,#d9dbea,#eceef6 70%);box-shadow:inset 0 1px 2px #0000002a}
+body.glacier #dpad .tri{opacity:.22;border-bottom-color:#40437a}
+body.glacier #dpad .tu{border-bottom-color:#40437a}body.glacier #dpad .td{border-top-color:#40437a}
+body.glacier #dpad .tl{border-right-color:#40437a}body.glacier #dpad .tr{border-left-color:#40437a}
+body.glacier #dpad .glow{background:#5d609220}
+body.glacier .round{background:radial-gradient(120% 120% at 35% 25%,#ffffff,#eef0f7 45%,#cfd2e6);
+  box-shadow:inset 0 1px 0 #fff,0 4px 0 #9599c8,0 10px 18px #4a4e8a40}
+body.glacier .round.down{box-shadow:inset 0 1px 0 #fff,0 1px 0 #9599c8,0 4px 8px #4a4e8a40;filter:brightness(.97)}
+body.glacier .blab,body.glacier .plab{color:#4a4d82}
+body.glacier .pill{background:linear-gradient(180deg,#f4f5fb,#d9dbec);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9599c8}
+body.glacier .pill.down{box-shadow:0 1px 0 #9599c8;filter:brightness(.95)}
+body.glacier .sh{color:#4a4d82;background:linear-gradient(180deg,#e7e8f5bb,#c9cce6bb);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9599c8,0 8px 14px #4a4e8a30;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.glacier .sh.down{box-shadow:0 1px 0 #9599c8;filter:brightness(.96)}
+body.glacier #ff{background:#ffffff55;border-color:#ffffff90;color:#4a4d82;box-shadow:inset 0 1px 0 #fff}
+body.glacier #ff.on{background:#2d2f55;border-color:#2d2f55;color:#fff}
+body.glacier #grille{display:flex}
+body.glacier #grille i{background:#3a3d7a2a;box-shadow:inset 0 1px 1px #3a3d7a40,0 1px 0 #ffffff70}
+body.glacier #vol .spk{color:#b9bbd6}
+body.glacier #vol .trk{background:#0d0e17}
+body.glacier #vol .fill{background:linear-gradient(90deg,#8a8dbd,#e9ebf6)}
+body.glacier #vol .knob{background:repeating-linear-gradient(90deg,#e8e9f3 0 1.5px,#b8bbd6 1.5px 3px)}
+body.glacier.fold #hinge{background:linear-gradient(180deg,transparent,#3a3d7a40 45%,#ffffff60 55%,transparent)}
+body.glacier #toast{background:#2d2f55;color:#fff}
 </style>
 </head>
 <body>
@@ -146,7 +207,12 @@ input[type=file]{display:none}
     <div id="empty"><h2>Insert a cartridge</h2><p>.gb, .gbc, .gba or .zip from Files</p><button class="cta" id="loadBtn">Load ROM</button></div>
   </div>
   <div id="lbl">GAME BOY · COLOR</div>
+  <div id="vol" aria-label="Volume" role="slider" aria-valuemin="0" aria-valuemax="100">
+    <div class="spk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path class="w1" d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M18 7a7 7 0 0 1 0 10"/><path class="mx" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></div>
+    <div class="trk"><div class="fill"></div><div class="knob"></div></div>
+  </div>
 </div>
+<div id="grille" class="abs"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div id="hinge" class="abs"></div>
 
@@ -175,8 +241,11 @@ input[type=file]{display:none}
     <button class="btn" id="mExp">Export save<small>.sav inside a .zip</small></button>
     <button class="btn" id="mImp">Import save<small>.sav or .zip</small></button>
   </div>
+  <h3>Shell</h3>
+  <div class="seg" id="shells"></div>
   <h3>Display</h3>
   <div class="seg" id="pals"></div>
+  <div class="sw"><span>Fold mode<small id="foldNote">Game on top, controls below the crease</small></span><div class="seg mini" id="folds"></div></div>
   <div class="sw"><span>LCD pixel grid</span><button class="tog" id="tGrid"></button></div>
   <div class="sw"><span>Sound</span><button class="tog" id="tSnd"></button></div>
   <div class="row" style="margin-top:12px"><button class="btn" id="mReset">Reset game</button></div>
@@ -263,6 +332,8 @@ function applyPal() { if (gb && !gb.cgb && !gb.isGba) gb.dmgPal = PALS[palName].
 
 /* ---------- audio ---------- */
 let actx = null, node = null, soundOn = pref.get('snd', true);
+let volume = Math.min(1, Math.max(0, pref.get('vol', 0.8)));
+const gain = () => (soundOn ? Math.pow(volume, 1.7) : 0);   // perceptual curve
 function initAudio() {
   if (actx) { if (actx.state !== 'running') actx.resume().catch(() => {}); return; }
   try {
@@ -277,9 +348,9 @@ function initAudio() {
       let avail = apu.available();
       const maxLag = Math.floor(actx.sampleRate * 0.12);
       if (avail > maxLag) { apu.readPos = (apu.writePos - n - 256 + apu.bufSize) % apu.bufSize; avail = n + 256; }
-      let p = apu.readPos;
+      let p = apu.readPos; const g = gain();
       for (let i = 0; i < n; i++) {
-        if (i < avail) { L[i] = apu.bufL[p]; R[i] = apu.bufR[p]; p = (p + 1) % apu.bufSize; }
+        if (i < avail) { L[i] = apu.bufL[p] * g; R[i] = apu.bufR[p] * g; p = (p + 1) % apu.bufSize; }
         else { L[i] = L[i - 1 >= 0 ? i - 1 : 0] * 0.98; R[i] = R[i - 1 >= 0 ? i - 1 : 0] * 0.98; }
       }
       apu.readPos = p;
@@ -315,7 +386,7 @@ class GBAAdapter {
   get ramSize() { const s = this.g.mmu.save; return s ? s.buffer.byteLength : 0; }
   runFrame() { this.g.step(); const m = this.g.mmu; if (m.save && m.saveNeedsFlush()) { m.flushSave(); this.ramDirty = true; } }
   setKey(bit, down) { if (bit > 9) return; const k = this.g.keypad, m = 1 << GBA_KEY[bit]; if (down) k.currentDown &= ~m; else k.currentDown |= m; }
-  setAudio(on) { this.g.audio.masterEnable = on; }
+  setAudio(on) { this.g.audio.masterEnable = on; this.g.audio.masterVolume = gain(); }
   getSave() { const s = this.g.mmu.save; return s ? { ram: new Uint8Array(s.buffer.slice(0)), rtc: null } : null; }
   loadSave(sv) {
     if (!sv || !sv.ram || !this.ramSize) return;
@@ -546,7 +617,7 @@ function inDpadZone(x, y) {
 function onTouch(e) {
   if (document.body.classList.contains('menu')) return;
   const t0 = e.target;
-  if (t0.closest && (t0.closest('#bar') || t0.closest('#empty') || t0.closest('#ff'))) return;
+  if (t0.closest && (t0.closest('#bar') || t0.closest('#empty') || t0.closest('#ff') || t0.closest('#vol'))) return;
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (e.type === 'touchstart') owners.set(t.identifier, inDpadZone(t.clientX, t.clientY) ? 'dpad' : 'btn');
@@ -594,6 +665,52 @@ function pollPad() {
 /* fast-forward */
 function setFF(mul) { ffMul = mul; $('ff').classList.toggle('on', mul > 1); $('ffl').textContent = mul + '×'; }
 $('ff').addEventListener('click', (e) => { e.preventDefault(); setFF(ffMul === 1 ? 2 : ffMul === 2 ? 4 : 1); });
+
+/* ---------- volume slider ---------- */
+function renderVol() {
+  const v = $('vol'); const pct = Math.round(volume * 100);
+  v.querySelector('.fill').style.width = pct + '%'; v.querySelector('.knob').style.left = pct + '%';
+  v.classList.toggle('mute', !soundOn || volume === 0); v.classList.toggle('lo', volume < 0.45);
+  v.setAttribute('aria-valuenow', soundOn ? pct : 0);
+}
+{
+  const v = $('vol'); let drag = null, moved = false;
+  const setFrom = (x) => {
+    const r = v.querySelector('.trk').getBoundingClientRect();
+    volume = Math.min(1, Math.max(0, (x - r.left) / r.width));
+    volume = Math.round(volume * 20) / 20;
+    soundOn = volume > 0; renderVol();
+  };
+  v.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); initAudio(); moved = false;
+    if (e.target.closest('.spk')) { drag = 'spk'; return; }
+    drag = 'trk'; v.setPointerCapture(e.pointerId); setFrom(e.clientX);
+  });
+  v.addEventListener('pointermove', (e) => { if (drag === 'trk') { moved = true; setFrom(e.clientX); } });
+  const end = () => {
+    if (drag === 'spk') {                               // speaker icon: mute toggle
+      if (!soundOn && volume === 0) volume = 0.6;
+      soundOn = !soundOn; renderVol();
+    }
+    if (drag) { pref.set('vol', volume); pref.set('snd', soundOn); toast(soundOn ? 'Volume ' + Math.round(volume * 100) + '%' : 'Muted'); renderMenu(); }
+    drag = null;
+  };
+  v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
+}
+
+/* ---------- shells ---------- */
+const SHELLS = { Midnight: '#121215', Glacier: '#bcc0e3' };
+let shell = pref.get('shell', 'Midnight'); if (!SHELLS[shell]) shell = 'Midnight';
+function applyShell() {
+  document.body.classList.toggle('glacier', shell === 'Glacier');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = SHELLS[shell];
+}
+applyShell();
+
+/* ---------- fold mode ---------- */
+let foldPref = pref.get('fold', 'Auto'); if (!['Auto', 'On', 'Off'].includes(foldPref)) foldPref = 'Auto';
+const posture = () => { try { return navigator.devicePosture ? navigator.devicePosture.type : null; } catch (e) { return null; } };
+try { navigator.devicePosture && navigator.devicePosture.addEventListener('change', () => layout()); } catch (e) {}
 
 /* ---------- menu ---------- */
 function openMenu() { paused = true; document.body.classList.add('menu'); renderMenu(); persistSave(); }
@@ -657,11 +774,24 @@ async function renderMenu() {
     b.onclick = () => { palName = n; pref.set('pal', n); applyPal(); renderMenu(); if (gb && gb.cgb) toast('Palettes apply to original Game Boy games'); };
     P.appendChild(b);
   }
+  const SH = $('shells'); SH.innerHTML = '';
+  for (const n of Object.keys(SHELLS)) {
+    const b = document.createElement('button'); b.textContent = n === 'Glacier' ? 'Glacier (clear)' : n; b.className = n === shell ? 'on' : '';
+    b.onclick = () => { shell = n; pref.set('shell', n); applyShell(); renderMenu(); };
+    SH.appendChild(b);
+  }
+  const F = $('folds'); F.innerHTML = '';
+  for (const n of ['Auto', 'On', 'Off']) {
+    const b = document.createElement('button'); b.textContent = n; b.className = n === foldPref ? 'on' : '';
+    b.onclick = () => { foldPref = n; pref.set('fold', n); layout(); renderMenu(); };
+    F.appendChild(b);
+  }
+  $('foldNote').textContent = document.body.classList.contains('fold') ? 'On: game on top, controls below the crease' : 'Game on top, controls below the crease';
   $('tGrid').classList.toggle('on', document.body.classList.contains('grid'));
   $('tSnd').classList.toggle('on', soundOn);
 }
 $('tGrid').addEventListener('click', () => { const on = !document.body.classList.contains('grid'); document.body.classList.toggle('grid', on); pref.set('grid', on); renderMenu(); });
-$('tSnd').addEventListener('click', () => { soundOn = !soundOn; pref.set('snd', soundOn); initAudio(); renderMenu(); });
+$('tSnd').addEventListener('click', () => { soundOn = !soundOn; if (soundOn && volume === 0) volume = 0.6; pref.set('snd', soundOn); pref.set('vol', volume); initAudio(); renderVol(); renderMenu(); });
 $('mReset').addEventListener('click', async () => {
   if (!gb) return;
   confirmTap($('mReset'), 'Tap again to reset', async () => {
@@ -720,12 +850,34 @@ function hingeY(H) {
   } catch (e) {}
   return null;
 }
+// iPhone Duo inner display held upright: a ~1.4:1 screen that folds across the middle
+// (the outer display has the same shape but is much narrower, so width tells them apart)
+function foldInfo(W, H) {
+  if (foldPref === 'Off') return null;
+  const seg = hingeY(H); if (seg) return seg;
+  const ps = posture(), r = H / W;
+  const duoInner = r > 1.25 && r < 1.65 && W >= 470;
+  if (foldPref === 'On' || ps === 'folded' || duoInner) {
+    // the crease is the physical middle of the panel; in a Safari tab the toolbars sit above the page
+    const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    let y = H / 2;
+    if (!standalone && screen && screen.height) { const g = H - Math.max(screen.height, screen.width) / 2; if (g > H * 0.35 && g < H * 0.62) y = g; }
+    return { y: Math.round(y), gap: 0, crease: 16 };
+  }
+  return null;
+}
 function sizeLcd(lw, lh) {
   const dpr = window.devicePixelRatio || 1;
   const k = Math.max(1, Math.ceil(lw * dpr / SW));      // smallest whole multiple at or above the display size
   if (cv.width !== SW * k || cv.height !== SH * k) { cv.width = SW * k; cv.height = SH * k; }
   $('grid').style.backgroundSize = (lw / SW) + 'px ' + (lh / SH) + 'px';
   blit();
+}
+function placeVol(pad, lh, lw) {
+  const w = Math.max(70, Math.min(110, lw * 0.24));
+  place('vol', 13 + pad, pad + lh + 1, w, 24);
+  const l = $('lbl').style; l.left = l.right = (13 + pad + w + 8) + 'px';
+  renderVol();
 }
 function layout() {
   const W = innerWidth, H = innerHeight;
@@ -736,15 +888,16 @@ function layout() {
   const bar = $('bar');
   if (!wide) {
     // Tall: folded outer screen, or inner screen rotated upright (SP style, split at the hinge)
-    const seg = hingeY(H);
+    const seg = foldInfo(W, H);
     const big = W >= 560;
     let split = seg ? seg.y : Math.round(big ? H * 0.5 : st + (H - st - sb) * 0.56);
-    const gap = seg ? seg.gap : 0;
+    const gap = seg ? seg.gap : 0, crease = seg && seg.crease || 0;
     document.body.classList.toggle('split', big || !!seg);
+    document.body.classList.toggle('fold', !!seg);
     place('bar', sl, st, W - sl - sr, 40);
     // screen
-    const top = st + 42, bottom = split - (big ? 18 : 10);
-    const pad = Math.max(8, Math.min(W, H) * 0.022), lblH = 16;
+    const top = st + 42, bottom = split - Math.max(crease, big ? 18 : 10);
+    const pad = Math.max(8, Math.min(W, H) * 0.022), lblH = 24;
     const availW = W - sl - sr - 20 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
     const sc = Math.min(availW / SW, availH / SH);
     const lw = Math.floor(SW * sc), lh = Math.floor(SH * sc);
@@ -754,11 +907,12 @@ function layout() {
     if (free) split = Math.min(split, sy + sh + 14);
     place('screen', sx, sy, sw, sh);
     place('lcd', 13 + pad, pad, lw, lh);
-    $('lbl').style.top = (pad + lh + 3) + 'px';
+    $('lbl').style.top = (pad + lh + 7) + 'px';
     sizeLcd(lw, lh);
+    placeVol(pad, lh, lw);
     place('hinge', 0, split + gap / 2, W, 1);
     // controls in the bottom half
-    const y0 = split + gap + (big ? 10 : 4), y1 = H - sb - 6, ch = y1 - y0, cw = W - sl - sr;
+    const y0 = split + gap + Math.max(crease, big ? 10 : 4), y1 = H - sb - 6, ch = y1 - y0, cw = W - sl - sr;
     const isA = document.body.classList.contains('gba');
     const shH = isA ? 36 : 0, cTop = y0 + (isA ? shH + 14 : 0), cH = y1 - cTop;
     const D = Math.min(cw * 0.42, cH * 0.64, 220);
@@ -775,12 +929,13 @@ function layout() {
     place('bSel', W / 2 - pw * 1.25, py, pw, ph); place('bSta', W / 2 + pw * 0.25, py, pw, ph);
     place('lSel', W / 2 - pw * 1.25 - 6, py + ph + 4, pw + 12); place('lSta', W / 2 + pw * 0.25 - 6, py + ph + 4, pw + 12);
     place('ff', W / 2 - 34, isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6), 68, 30);
+    place('grille', W - sr - 76, Math.min(y1 - 44, py - 4), 60, 40);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
-    document.body.classList.remove('split');
+    document.body.classList.remove('split'); document.body.classList.remove('fold');
     const top = st + 4, bottom = H - sb - 8;
     const minWing = gb && gb.isGba ? Math.min(205, W * 0.23) : Math.min(250, W * 0.27);
-    const pad = Math.max(8, H * 0.02), lblH = 16;
+    const pad = Math.max(8, H * 0.02), lblH = 24;
     const availW = W - sl - sr - minWing * 2 - pad * 2 - 26, availH = bottom - top - pad * 2 - lblH;
     const sc = Math.min(availW / SW, availH / SH);
     const lw = Math.floor(SW * sc), lh = Math.floor(SH * sc);
@@ -788,8 +943,8 @@ function layout() {
     const sx = Math.round((W - sw) / 2), sy = Math.round(top + (bottom - top - sh) / 2);
     place('screen', sx, sy, sw, sh);
     place('lcd', 13 + pad, pad, lw, lh);
-    $('lbl').style.top = (pad + lh + 3) + 'px';
-    sizeLcd(lw, lh);
+    $('lbl').style.top = (pad + lh + 7) + 'px';
+    sizeLcd(lw, lh); placeVol(pad, lh, lw);
     const wingL = sx - sl, wingR = W - sr - (sx + sw);
     place('bar', sl, st, Math.max(140, wingL), 40);
     $('menuBtn').style.cssText = '';
@@ -808,6 +963,7 @@ function layout() {
     place('lSel', dcx - pw / 2 - 6, py + ph + 4, pw + 12); place('lSta', rc - pw / 2 - 6, py + ph + 4, pw + 12);
     place('ff', rc - 34, st + 6, 68, 30);
     { const w = Math.min(wingL * 0.6, 120), h = 38; place('bL', dcx - w / 2, st + 50, w, h); place('bR', rc - w / 2, st + 50, w, h); }
+    place('grille', rc - 30, cy + Bd * 1.2, 60, 40);
   }
 }
 window.addEventListener('resize', layout);
