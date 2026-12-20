@@ -1,5 +1,6 @@
 'use strict';
 // Pocket — a Game Boy / Game Boy Color emulator core.
+const ACCESS_AT = 4;
 const FZ = 0x80, FN = 0x40, FH = 0x20, FC = 0x10;
 const TIMER_BITS = [512, 8, 32, 128];
 const DUTY = [
@@ -36,7 +37,7 @@ class APU {
     this.charge = Math.pow(0.999958, this.cps);
     const sq = () => ({ en: false, dac: false, duty: 0, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, freq: 0, timer: 0, pos: 0 });
     this.c1 = sq(); this.c2 = sq();
-    Object.assign(this.c1, { swPer: 0, swNeg: 0, swShift: 0, swT: 0, swEn: false, shadow: 0 });
+    Object.assign(this.c1, { swPer: 0, swNeg: 0, swShift: 0, swT: 0, swEn: false, shadow: 0, negUsed: false });
     this.c3 = { en: false, dac: false, len: 0, lenEn: false, volCode: 0, freq: 0, timer: 0, pos: 0 };
     this.c4 = { en: false, dac: false, len: 0, lenEn: false, vol: 0, envInit: 0, envDir: 0, envPer: 0, envT: 0, shift: 0, w7: false, div: 0, timer: 0, lfsr: 0x7FFF };
     this.nr50 = 0x77; this.nr51 = 0xF3;
@@ -55,42 +56,53 @@ class APU {
     if (a === 0xFF26) {
       const on = !!(v & 0x80);
       if (!on && this.power) {
+        // powering off clears every register, but on DMG the length counters survive
+        const lens = [this.c1.len, this.c2.len, this.c3.len, this.c4.len];
         for (let r = 0xFF10; r <= 0xFF25; r++) this.write(r, 0);
+        [this.c1.len, this.c2.len, this.c3.len, this.c4.len] = lens;
         this.c1.en = this.c2.en = this.c3.en = this.c4.en = false;
         this.power = false;
-      } else if (on && !this.power) { this.power = true; this.fsStep = 0; }
+      } else if (on && !this.power) { this.power = true; this.fsStep = 0; this.c1.pos = this.c2.pos = this.c3.pos = 0; }
       return;
     }
-    if (!this.power && a <= 0xFF25) return;
+    if (!this.power && a <= 0xFF25) {
+      // DMG: length counters can still be loaded while the APU is off
+      if (a === 0xFF11) this.c1.len = 64 - (v & 63); else if (a === 0xFF16) this.c2.len = 64 - (v & 63);
+      else if (a === 0xFF1B) this.c3.len = 256 - v; else if (a === 0xFF20) this.c4.len = 64 - (v & 63);
+      return;
+    }
     const i = a - 0xFF10;
     if (i < 0 || i >= 0x30) return;
     this.regs[i] = v;
     const c1 = this.c1, c2 = this.c2, c3 = this.c3, c4 = this.c4;
     switch (a) {
-      case 0xFF10: c1.swPer = (v >> 4) & 7; c1.swNeg = v & 8; c1.swShift = v & 7; break;
+      case 0xFF10:
+        // leaving negate mode after a negate calculation has been used disables the channel
+        if (c1.swNeg && !(v & 8) && c1.negUsed) c1.en = false;
+        c1.swPer = (v >> 4) & 7; c1.swNeg = v & 8; c1.swShift = v & 7; break;
       case 0xFF11: c1.duty = v >> 6; c1.len = 64 - (v & 63); break;
       case 0xFF12: this.env(c1, v); break;
       case 0xFF13: c1.freq = (c1.freq & 0x700) | v; break;
-      case 0xFF14: c1.freq = (c1.freq & 0xFF) | ((v & 7) << 8); c1.lenEn = !!(v & 0x40); if (v & 0x80) this.trigSq(c1, true); break;
+      case 0xFF14: c1.freq = (c1.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c1, v, 64); if (v & 0x80) this.trigSq(c1, true); break;
       case 0xFF16: c2.duty = v >> 6; c2.len = 64 - (v & 63); break;
       case 0xFF17: this.env(c2, v); break;
       case 0xFF18: c2.freq = (c2.freq & 0x700) | v; break;
-      case 0xFF19: c2.freq = (c2.freq & 0xFF) | ((v & 7) << 8); c2.lenEn = !!(v & 0x40); if (v & 0x80) this.trigSq(c2, false); break;
+      case 0xFF19: c2.freq = (c2.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c2, v, 64); if (v & 0x80) this.trigSq(c2, false); break;
       case 0xFF1A: c3.dac = !!(v & 0x80); if (!c3.dac) c3.en = false; break;
       case 0xFF1B: c3.len = 256 - v; break;
       case 0xFF1C: c3.volCode = (v >> 5) & 3; break;
       case 0xFF1D: c3.freq = (c3.freq & 0x700) | v; break;
       case 0xFF1E:
-        c3.freq = (c3.freq & 0xFF) | ((v & 7) << 8); c3.lenEn = !!(v & 0x40);
-        if (v & 0x80) { c3.en = c3.dac; if (c3.len === 0) c3.len = 256; c3.timer = (2048 - c3.freq) * 2; c3.pos = 0; }
+        c3.freq = (c3.freq & 0xFF) | ((v & 7) << 8); this.lenCtl(c3, v, 256);
+        if (v & 0x80) { c3.en = c3.dac; c3.timer = (2048 - c3.freq) * 2; c3.pos = 0; }
         break;
       case 0xFF20: c4.len = 64 - (v & 63); break;
       case 0xFF21: this.env(c4, v); break;
       case 0xFF22: c4.shift = v >> 4; c4.w7 = !!(v & 8); c4.div = v & 7; break;
       case 0xFF23:
-        c4.lenEn = !!(v & 0x40);
+        this.lenCtl(c4, v, 64);
         if (v & 0x80) {
-          c4.en = c4.dac; if (c4.len === 0) c4.len = 64;
+          c4.en = c4.dac;
           c4.lfsr = 0x7FFF; c4.timer = NOISE_DIV[c4.div] << c4.shift;
           c4.vol = c4.envInit; c4.envT = c4.envPer || 8;
         }
@@ -103,17 +115,26 @@ class APU {
     c.envInit = v >> 4; c.envDir = v & 8; c.envPer = v & 7;
     c.dac = (v & 0xF8) !== 0; if (!c.dac) c.en = false;
   }
+  // NRx4 length handling. When the next frame-sequencer step will not clock length,
+  // enabling length clocks it once now, and a trigger reloading an empty counter loses one.
+  lenCtl(c, v, max) {
+    const was = c.lenEn, quiet = (this.fsStep & 1) === 1;
+    c.lenEn = !!(v & 0x40);
+    if (quiet && !was && c.lenEn && c.len > 0) { c.len--; if (c.len === 0 && !(v & 0x80)) c.en = false; }
+    if ((v & 0x80) && c.len === 0) c.len = c.lenEn && quiet ? max - 1 : max;
+  }
   trigSq(c, sweep) {
-    c.en = c.dac; if (c.len === 0) c.len = 64;
+    c.en = c.dac;
     c.timer = (2048 - c.freq) * 4; c.vol = c.envInit; c.envT = c.envPer || 8;
     if (sweep) {
-      c.shadow = c.freq; c.swT = c.swPer || 8; c.swEn = !!(c.swPer || c.swShift);
+      c.shadow = c.freq; c.swT = c.swPer || 8; c.swEn = !!(c.swPer || c.swShift); c.negUsed = false;
       if (c.swShift && this.sweepCalc() > 2047) c.en = false;
     }
   }
   sweepCalc() {
     const c = this.c1; let d = c.shadow >> c.swShift;
     const nf = c.swNeg ? c.shadow - d : c.shadow + d;
+    if (c.swNeg) c.negUsed = true;
     if (nf > 2047) c.en = false;
     return nf;
   }
@@ -628,19 +649,24 @@ class GameBoy {
   }
 
   // ---------------- cpu ----------------
-  f8() { const v = this.read(this.pc); if (this.haltBug) this.haltBug = false; else this.pc = (this.pc + 1) & 0xFFFF; return v; }
+  // Memory accesses inside an instruction happen on their own machine cycle, so the
+  // timer, PPU and APU are brought up to that cycle before the access (mem_timing).
+  sync() { const t = this.mc + ACCESS_AT - this.done; if (t > 0) { this.tick(t); this.done += t; } }
+  rd(a) { this.sync(); const v = this.read(a); this.mc += 4; return v; }
+  wr(a, v) { this.sync(); this.write(a, v); this.mc += 4; }
+  f8() { const v = this.read(this.pc); this.mc += 4; if (this.haltBug) this.haltBug = false; else this.pc = (this.pc + 1) & 0xFFFF; return v; }
   f16() { const lo = this.f8(); return lo | (this.f8() << 8); }
-  push(v) { this.sp = (this.sp - 1) & 0xFFFF; this.write(this.sp, v >> 8); this.sp = (this.sp - 1) & 0xFFFF; this.write(this.sp, v & 0xFF); }
-  pop() { const lo = this.read(this.sp); this.sp = (this.sp + 1) & 0xFFFF; const hi = this.read(this.sp); this.sp = (this.sp + 1) & 0xFFFF; return lo | (hi << 8); }
+  push(v) { this.mc += 4; this.sp = (this.sp - 1) & 0xFFFF; this.wr(this.sp, v >> 8); this.sp = (this.sp - 1) & 0xFFFF; this.wr(this.sp, v & 0xFF); }
+  pop() { const lo = this.rd(this.sp); this.sp = (this.sp + 1) & 0xFFFF; const hi = this.rd(this.sp); this.sp = (this.sp + 1) & 0xFFFF; return lo | (hi << 8); }
   get hl() { return (this.h << 8) | this.l; }
   set hl(v) { this.h = (v >> 8) & 0xFF; this.l = v & 0xFF; }
   getR(i) {
     switch (i) { case 0: return this.b; case 1: return this.c; case 2: return this.d; case 3: return this.e;
-      case 4: return this.h; case 5: return this.l; case 6: return this.read(this.hl); default: return this.a; }
+      case 4: return this.h; case 5: return this.l; case 6: return this.rd(this.hl); default: return this.a; }
   }
   setR(i, v) {
     switch (i) { case 0: this.b = v; break; case 1: this.c = v; break; case 2: this.d = v; break; case 3: this.e = v; break;
-      case 4: this.h = v; break; case 5: this.l = v; break; case 6: this.write(this.hl, v); break; default: this.a = v; }
+      case 4: this.h = v; break; case 5: this.l = v; break; case 6: this.wr(this.hl, v); break; default: this.a = v; }
   }
   getRR(i) {
     switch (i) { case 0: return (this.b << 8) | this.c; case 1: return (this.d << 8) | this.e; case 2: return this.hl; default: return this.sp; }
@@ -718,17 +744,17 @@ class GameBoy {
     switch (op) {
       case 0x00: return 4;
       case 0x01: case 0x11: case 0x21: case 0x31: this.setRR(op >> 4, this.f16()); return 12;
-      case 0x02: this.write((this.b << 8) | this.c, this.a); return 8;
-      case 0x12: this.write((this.d << 8) | this.e, this.a); return 8;
-      case 0x22: { const hl = this.hl; this.write(hl, this.a); this.hl = (hl + 1) & 0xFFFF; return 8; }
-      case 0x32: { const hl = this.hl; this.write(hl, this.a); this.hl = (hl - 1) & 0xFFFF; return 8; }
+      case 0x02: this.wr((this.b << 8) | this.c, this.a); return 8;
+      case 0x12: this.wr((this.d << 8) | this.e, this.a); return 8;
+      case 0x22: { const hl = this.hl; this.wr(hl, this.a); this.hl = (hl + 1) & 0xFFFF; return 8; }
+      case 0x32: { const hl = this.hl; this.wr(hl, this.a); this.hl = (hl - 1) & 0xFFFF; return 8; }
       case 0x03: case 0x13: case 0x23: case 0x33: this.setRR(op >> 4, this.getRR(op >> 4) + 1); return 8;
       case 0x0B: case 0x1B: case 0x2B: case 0x3B: this.setRR(op >> 4, this.getRR(op >> 4) - 1); return 8;
       case 0x09: case 0x19: case 0x29: case 0x39: this.addHL(this.getRR(op >> 4)); return 8;
-      case 0x0A: this.a = this.read((this.b << 8) | this.c); return 8;
-      case 0x1A: this.a = this.read((this.d << 8) | this.e); return 8;
-      case 0x2A: { const hl = this.hl; this.a = this.read(hl); this.hl = (hl + 1) & 0xFFFF; return 8; }
-      case 0x3A: { const hl = this.hl; this.a = this.read(hl); this.hl = (hl - 1) & 0xFFFF; return 8; }
+      case 0x0A: this.a = this.rd((this.b << 8) | this.c); return 8;
+      case 0x1A: this.a = this.rd((this.d << 8) | this.e); return 8;
+      case 0x2A: { const hl = this.hl; this.a = this.rd(hl); this.hl = (hl + 1) & 0xFFFF; return 8; }
+      case 0x3A: { const hl = this.hl; this.a = this.rd(hl); this.hl = (hl - 1) & 0xFFFF; return 8; }
       case 0x04: case 0x0C: case 0x14: case 0x1C: case 0x24: case 0x2C: case 0x34: case 0x3C: {
         const r = op >> 3; this.setR(r, this.inc8(this.getR(r))); return r === 6 ? 12 : 4;
       }
@@ -742,7 +768,7 @@ class GameBoy {
       case 0x0F: { const c = this.a & 1; this.a = (this.a >> 1) | (c << 7); this.f = c ? FC : 0; return 4; }
       case 0x17: { const c = this.a >> 7; this.a = ((this.a << 1) | ((this.f & FC) ? 1 : 0)) & 0xFF; this.f = c ? FC : 0; return 4; }
       case 0x1F: { const c = this.a & 1; this.a = (this.a >> 1) | ((this.f & FC) ? 0x80 : 0); this.f = c ? FC : 0; return 4; }
-      case 0x08: { const a = this.f16(); this.write(a, this.sp & 0xFF); this.write((a + 1) & 0xFFFF, this.sp >> 8); return 20; }
+      case 0x08: { const a = this.f16(); this.wr(a, this.sp & 0xFF); this.wr((a + 1) & 0xFFFF, this.sp >> 8); return 20; }
       case 0x10:
         this.f8();
         if (this.cgb && (this.key1 & 1)) { this.doubleSpeed = !this.doubleSpeed; this.key1 = 0; this.divCounter = 0; }
@@ -790,16 +816,16 @@ class GameBoy {
       case 0xC7: case 0xCF: case 0xD7: case 0xDF: case 0xE7: case 0xEF: case 0xF7: case 0xFF:
         this.push(this.pc); this.pc = op & 0x38; return 16;
       case 0xCB: return this.cb();
-      case 0xE0: this.write(0xFF00 | this.f8(), this.a); return 12;
-      case 0xF0: this.a = this.read(0xFF00 | this.f8()); return 12;
-      case 0xE2: this.write(0xFF00 | this.c, this.a); return 8;
-      case 0xF2: this.a = this.read(0xFF00 | this.c); return 8;
+      case 0xE0: this.wr(0xFF00 | this.f8(), this.a); return 12;
+      case 0xF0: this.a = this.rd(0xFF00 | this.f8()); return 12;
+      case 0xE2: this.wr(0xFF00 | this.c, this.a); return 8;
+      case 0xF2: this.a = this.rd(0xFF00 | this.c); return 8;
       case 0xE8: this.sp = this.spOff(); return 16;
       case 0xF8: this.hl = this.spOff(); return 12;
       case 0xE9: this.pc = this.hl; return 4;
       case 0xF9: this.sp = this.hl; return 8;
-      case 0xEA: this.write(this.f16(), this.a); return 16;
-      case 0xFA: this.a = this.read(this.f16()); return 16;
+      case 0xEA: this.wr(this.f16(), this.a); return 16;
+      case 0xFA: this.a = this.rd(this.f16()); return 16;
       case 0xF3: this.ime = false; this.imeDelay = 0; return 4;
       case 0xFB: if (!this.ime) this.imeDelay = 2; return 4;
       default: return 4; // illegal opcodes act as NOP
@@ -807,6 +833,7 @@ class GameBoy {
   }
   step() {
     if (this.imeDelay > 0 && --this.imeDelay === 0) this.ime = true;
+    this.mc = 0; this.done = 0;
     const pending = this.ie & this.if_ & 0x1F;
     let cyc;
     if (this.halted) {
@@ -821,7 +848,7 @@ class GameBoy {
       this.pc = 0x40 + 8 * (31 - Math.clz32(bit));
       cyc = 20;
     } else cyc = this.exec();
-    this.tick(cyc);
+    if (cyc > this.done) this.tick(cyc - this.done);
     return cyc;
   }
   tick(c) {
