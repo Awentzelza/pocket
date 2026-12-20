@@ -274,7 +274,7 @@ void oam_add(int x, int y, int shape, int size, int tile, int pal, int hflip, in
   if (oamN >= 128 || x < -64 || x > 240 || y < -64 || y > 160) return;
   OamE *o = &oamBuf[oamN++];
   o->a0 = (y & 255) | (shape << 14);
-  o->a1 = (x & 511) | (size << 14) | (hflip ? 0x1000 : 0);
+  o->a1 = (x & 511) | (size << 14) | ((hflip & 1) ? 0x1000 : 0) | ((hflip & 2) ? 0x2000 : 0);
   o->a2 = tile | (prio << 10) | (pal << 12);
 }
 void oam_flush(void) {

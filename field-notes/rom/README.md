@@ -8,5 +8,5 @@
 ## Building
 Requires `gcc-arm-none-eabi` (Ubuntu package) and Python 3 with Pillow.
 1. `tools/render.js` exports tiles and sprites from the web game's art code (headless Chrome).
-2. `tools/gen.py` converts them into `src/assets.c` / `assets.h` (4bpp tiles, palettes, font, data).
+2. `tools/gen.py` converts sprites, font and data into `src/assets.c`; `tools/tiles2.py` draws the world tiles (autotiled ground, decor, canopy layer) into `src/wgfx.c`.
 3. `build.sh` compiles and writes the cartridge header (`gbafix.py`).

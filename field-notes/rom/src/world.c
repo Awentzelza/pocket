@@ -68,6 +68,7 @@ void gen_region(int r) {
     else band = 47185;
     if (n > band && !isWaterT(at(x, y))) set(x, y, T_CLIFF);
   }
+  memcpy(gnd, map, MW * MH);
   for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) {
     int t = at(x, y); if (t != T_GRASS && t != T_SAGE && t != T_SNOW && t != T_SAND) continue;
     int q = gr(), n2 = fbm(x + 99, y + 7, seed);
@@ -116,58 +117,134 @@ void gen_region(int r) {
   spawnX = sx * TS + 8; spawnY = (sy - 1) * TS + 12;
 }
 
-/* ---------- tileset + BG streaming ---------- */
-static const unsigned short *meta;
-static int seedCur, lastMX = -999, lastMY = -999, lastAnim = -1;
-void load_tileset(int r) {
-  const Tileset *ts = &TILESETS[r];
-  dma_copy((void *)0x06000000, ts->tiles, ts->ntiles * 32);
-  for (int i = 0; i < 192; i++) palBase[i] = ts->pal[i];
-  meta = ts->meta; seedCur = REGIONS[r].seed; lastMX = -999;
+/* ---------- tileset + BG streaming (v2: autotiled ground BG1, decor BG2, front BG3) ---------- */
+#include "wgfx.h"
+#define LW (MW * 2)
+#define LH (MH * 2)
+#define EW __attribute__((section(".ewram")))
+static EW u16 L1[LW * LH], L2[LW * LH], L3[LW * LH];
+EW u8 gnd[MW * MH];
+static const WGfx *wg;
+static int lastTX = -999, lastTY = -999, lastFr = -1, seedCur;
+enum { G_WATER, G_SHALLOW, G_SAND, G_PATH, G_SAGE, G_GRASS, G_SNOW, G_CLIFF };
+static int gclass(int x, int y) {
+  if (x < 0) x = 0; if (y < 0) y = 0; if (x >= MW) x = MW - 1; if (y >= MH) y = MH - 1;
+  int t = map[y * MW + x];
+  switch (t) {
+    case T_WATER: return G_WATER; case T_SHALLOW: return G_SHALLOW; case T_SAND: return G_SAND; case T_PATH: case T_CAMP: case T_SIGN: case T_OFFICE: return G_PATH;
+    case T_SAGE: return G_SAGE; case T_GRASS: return G_GRASS; case T_SNOW: return G_SNOW; case T_CLIFF: return G_CLIFF;
+    case T_BRIDGE: return gnd[y * MW + x] == T_WATER ? G_WATER : G_SHALLOW;
+  }
+  int g = gnd[y * MW + x];
+  return g == T_SAGE ? G_SAGE : g == T_SNOW ? G_SNOW : g == T_SAND ? G_SAND : G_GRASS;
 }
-static void put_meta(int mx, int my, int anim) {
-  int t = at(mx, my);
-  int v = hash2(mx, my, seedCur) & 3, f = 0;
-  if (t == T_WATER || t == T_SHALLOW) f = (anim + mx) & 3;
-  else if (t == T_TALL) f = ((anim >> 1) + (mx & 1)) & 1;
-  const unsigned short *m = meta + (((t * 4 + v) * 4 + f) * 4);
-  int tx = (mx * 2) & 63, ty = (my * 2) & 63;
-  for (int k = 0; k < 4; k++) {
-    int x = tx + (k & 1), y = ty + (k >> 1);
-    int sb = (x >> 5) + ((y >> 5) << 1);
-    VRAM[(0xE000 >> 1) + sb * 1024 + (y & 31) * 32 + (x & 31)] = m[k];
+static void put4(u16 *L, int x, int y, const unsigned short *d) {
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return;
+  int i = (y * 2) * LW + x * 2; L[i] = d[0]; L[i + 1] = d[1]; L[i + LW] = d[2]; L[i + LW + 1] = d[3];
+}
+static void build_layers(void) {
+  static const s8 QX[4] = { -1, 1, -1, 1 }, QY[4] = { -1, -1, 1, 1 };
+  memset(L2, 0, sizeof L2); memset(L3, 0, sizeof L3);
+  for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) {
+    int S = gclass(x, y), var = -1;
+    for (int q = 0; q < 4; q++) {
+      int hx = x + QX[q], vy = y + QY[q];
+      int ch = gclass(hx, y), cv = gclass(x, vy), cd = gclass(hx, vy);
+      u16 e;
+      if (S == G_CLIFF) {
+        int key = (ch == G_CLIFF) | ((cv == G_CLIFF) << 1) | ((cd == G_CLIFF) << 2) | ((gclass(x, y + 1) == G_CLIFF) << 3);
+        e = wg->clut[q * 16 + key];
+      } else {
+        int X = 8; if (ch > S) X = ch; if (cv > S && (X == 8 || cv > X)) X = cv; if (cd > S && (X == 8 || cd > X)) X = cd;
+        int sh;
+        if (X == 8) { if (var < 0) var = (fbm(x + 31, y + 17, seedCur) > 36000) ? 1 : 0; sh = var; }
+        else { int h = ch == X, v = cv == X; sh = (h && v) ? 3 : h ? 0 : v ? 1 : 2; }
+        e = wg->glut[((S * 9 + X) * 4 + q) * 4 + sh];
+      }
+      L1[(y * 2 + (q >> 1)) * LW + x * 2 + (q & 1)] = e;
+    }
+  }
+  const unsigned short *D = wg->decor;
+  // pass 1: ground-level decor and tall-grass fronts
+  for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) {
+    int t = map[y * MW + x]; u32 h = hash2(x, y, seedCur + 5);
+    switch (t) {
+      case T_ROCK: put4(L2, x, y, D + (h & 1 ? DC_ROCK1 : DC_ROCK0)); break;
+      case T_TALL: put4(L2, x, y, D + DC_TALLB); put4(L3, x, y, D + DC_TALLF); break;
+      case T_FLOWER: put4(L2, x, y, D + (h & 1 ? DC_FLOWER1 : DC_FLOWER0)); break;
+      case T_BURROW: put4(L2, x, y, D + DC_BURROW); break;
+      case T_BRIDGE: { int v = at(x, y - 1) == T_BRIDGE || at(x, y + 1) == T_BRIDGE || at(x, y - 1) == T_PATH || at(x, y + 1) == T_PATH; if (at(x - 1, y) == T_BRIDGE || at(x + 1, y) == T_BRIDGE) v = 0; put4(L2, x, y, D + (v ? DC_BRIDGEV : DC_BRIDGEH)); } break;
+      case T_SAGE: if ((h >> 8 & 255) < 46) put4(L2, x, y, D + ((h >> 4) & 1 ? DC_BUSH1 : DC_BUSH0)); else if ((h >> 8 & 255) < 54) put4(L2, x, y, D + DC_PEBBLE); break;
+      case T_GRASS: if ((h >> 8 & 255) < 14) put4(L2, x, y, D + DC_TUFT); else if ((h >> 8 & 255) < 18) put4(L2, x, y, D + DC_PEBBLE); break;
+      case T_PATH: case T_SAND: if ((h >> 8 & 255) < 12) put4(L2, x, y, D + DC_PEBBLE); break;
+      case T_SNOW: if ((h >> 8 & 255) < 8) put4(L2, x, y, D + DC_PEBBLE); break;
+    }
+  }
+  // pass 2: trees (top half goes to the front layer in the cell above)
+  for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) if (map[y * MW + x] == T_TREE) {
+    u32 h = hash2(x, y, seedCur + 9); int k = (h >> 3) % wg->ntrees;
+    put4(L2, x, y, D + DC_TREE0B + k * 8); put4(L3, x, y - 1, D + DC_TREE0T + k * 8);
+    // the canopy covers the cell above: drop its own tall-grass front
   }
 }
-void draw_world(int force) {
-  int mx0 = (camX >> 4) - 1, my0 = (camY >> 4) - 1;
-  int anim = (frameCount / 24) & 3;
-  if (!force && mx0 == lastMX && my0 == lastMY && anim == lastAnim) return;
-  lastMX = mx0; lastMY = my0; lastAnim = anim;
-  for (int my = my0; my < my0 + 13; my++) for (int mx = mx0; mx < mx0 + 18; mx++) put_meta(mx, my, anim);
+void load_tileset(int r) {
+  wg = &WG[r];
+  dma_fill((void *)0x06000000, 0, 32);
+  dma_copy((void *)(0x06000000 + 32), wg->anim, wg->nanim * 32);
+  dma_copy((void *)(0x06000000 + (1 + wg->nanim) * 32), wg->tiles + 8, (wg->nstatic - 1) * 32);
+  for (int i = 0; i < 240; i++) palBase[i] = wg->pal[i];
+  seedCur = REGIONS[r].seed; lastTX = -999; lastFr = -1;
+  build_layers();
 }
-void scroll_world(void) { BGHOFS(1) = camX & 511; BGVOFS(1) = camY & 511; }
+static void copy_cell(int tx, int ty) {
+  int sx = tx < 0 ? 0 : tx >= LW ? LW - 1 : tx, sy = ty < 0 ? 0 : ty >= LH ? LH - 1 : ty;
+  int i = sy * LW + sx, o = (ty & 31) * 32 + (tx & 31);
+  VRAM[(0xD000 >> 1) + o] = L1[i]; VRAM[(0xE000 >> 1) + o] = L2[i]; VRAM[(0xE800 >> 1) + o] = L3[i];
+}
+static void copy_row(int tx0, int ty) { for (int i = 0; i < 31; i++) copy_cell(tx0 + i, ty); }
+static void copy_col(int tx, int ty0) { for (int i = 0; i < 21; i++) copy_cell(tx, ty0 + i); }
+void draw_world(int force) {
+  int tx = camX >> 3, ty = camY >> 3;
+  int dx = tx - lastTX, dy = ty - lastTY;
+  if (force || dx < -1 || dx > 1 || dy < -1 || dy > 1) { for (int r = 0; r < 21; r++) copy_row(tx, ty + r); }
+  else {
+    if (dx > 0) copy_col(tx + 30, ty); else if (dx < 0) copy_col(tx, ty);
+    if (dy > 0) copy_row(tx, ty + 20); else if (dy < 0) copy_row(tx, ty);
+  }
+  lastTX = tx; lastTY = ty;
+  int fr = (frameCount / 14) & 3;
+  if (fr != lastFr && wg->nanim) { lastFr = fr; dma_copy((void *)(0x06000000 + 32), wg->anim + fr * wg->nanim * 8, wg->nanim * 32); }
+}
+void scroll_world(void) { BGHOFS(1) = camX; BGVOFS(1) = camY; BGHOFS(2) = camX; BGVOFS(2) = camY; BGHOFS(3) = camX; BGVOFS(3) = camY; }
+void world_bgcnt(void) {
+  BGCNT(1) = (0 << 2) | (26 << 8) | 3; BGCNT(2) = (0 << 2) | (28 << 8) | 2; BGCNT(3) = (0 << 2) | (29 << 8) | 1;
+  DISPCNT |= 0x0E00;
+}
 
 /* ---------- palette tint ---------- */
 static const u8 TINTC[4][4] = { { 31, 21, 15, 41 }, { 0, 0, 0, 0 }, { 28, 13, 10, 51 }, { 2, 3, 8, 128 } }; // r,g,b, alpha/256 (dawn, day, dusk, night)
 static int tintKey(int i) { static const int idx[6] = { 3, 0, 1, 1, 2, 3 }; return idx[i]; }
-void compute_tint(int minutes, int dark, int *tr, int *tg, int *tb, int *ta) {
+// time-of-day grade: per-channel multiply (Q8) + add (5-bit units). keys: night, dawn, day, dusk
+static const s16 GRADE[4][6] = { { 132, 138, 170, 0, 0, 1 }, { 256, 226, 204, 2, 1, 0 }, { 256, 256, 256, 0, 0, 0 }, { 256, 204, 178, 2, 0, 1 } };
+static int gradeKey(int i) { static const int idx[6] = { 0, 1, 2, 2, 3, 0 }; return idx[i]; }
+void compute_grade(int minutes, int dark, int g[6]) {
   static const int K[6] = { 270, 372, 510, 1020, 1152, 1290 };
   int m = minutes, a, b, ka, kb, i;
   if (m < K[0] || m >= K[5]) { a = 5; b = 0; ka = K[5]; kb = K[0] + 1440; if (m < K[0]) m += 1440; }
   else { for (i = 0; i < 5; i++) if (m < K[i + 1]) break; a = i; b = i + 1; ka = K[a]; kb = K[b]; }
   int t = (m - ka) * 256 / (kb - ka); if (t < 0) t = 0; if (t > 256) t = 256;
-  const u8 *A = TINTC[tintKey(a)], *B = TINTC[tintKey(b)];
-  *tr = A[0] + ((B[0] - A[0]) * t >> 8); *tg = A[1] + ((B[1] - A[1]) * t >> 8); *tb = A[2] + ((B[2] - A[2]) * t >> 8);
-  *ta = A[3] + ((B[3] - A[3]) * t >> 8) + dark;
-  if (*ta > 220) *ta = 220;
+  const s16 *A = GRADE[gradeKey(a)], *B = GRADE[gradeKey(b)];
+  for (int k = 0; k < 6; k++) g[k] = A[k] + ((B[k] - A[k]) * t >> 8);
+  if (dark) for (int k = 0; k < 3; k++) g[k] = g[k] * (256 - dark) >> 8;
 }
 void apply_tint(int minutes, int dark) {
-  int tr, tg, tb, ta; compute_tint(minutes, dark, &tr, &tg, &tb, &ta);
+  int g[6]; compute_grade(minutes, dark, g);
   for (int i = 0; i < 512; i++) {
     if (i >= 240 && i < 256) { palOut[i] = palBase[i]; continue; } // text bank untouched
-    u16 c = palBase[i]; int r = c & 31, g = (c >> 5) & 31, b = (c >> 10) & 31;
-    r += (tr - r) * ta >> 8; g += (tg - g) * ta >> 8; b += (tb - b) * ta >> 8;
-    palOut[i] = r | (g << 5) | (b << 10);
+    u16 c = palBase[i]; int r = c & 31, gg = (c >> 5) & 31, b = (c >> 10) & 31;
+    r = (r * g[0] >> 8) + g[3]; gg = (gg * g[1] >> 8) + g[4]; b = (b * g[2] >> 8) + g[5];
+    if (r > 31) r = 31; if (gg > 31) gg = 31; if (b > 31) b = 31;
+    palOut[i] = r | (gg << 5) | (b << 10);
   }
 }
 void flush_palette(void) { dma_copy((void *)PAL_BG, palOut, 1024); }

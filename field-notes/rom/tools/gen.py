@@ -99,7 +99,7 @@ out_h.append('extern const Tileset TILESETS[5];')
 # ---------- sprites ----------
 out_h.append('typedef struct { unsigned char w, h, shape, size, ax, ay, npose; const unsigned short *pal; const unsigned int *frames; unsigned short ftiles; } SpriteSet;')
 def obj_box(w, h):
-    for bw, bh, shape, size in [(16, 16, 0, 1), (32, 16, 1, 2), (16, 32, 2, 2), (32, 32, 0, 2), (64, 32, 1, 3), (32, 64, 2, 3), (64, 64, 0, 3)]:
+    for bw, bh, shape, size in [(8, 8, 0, 0), (16, 16, 0, 1), (32, 16, 1, 2), (16, 32, 2, 2), (32, 32, 0, 2), (64, 32, 1, 3), (32, 64, 2, 3), (64, 64, 0, 3)]:
         if w <= bw and h <= bh: return bw, bh, shape, size
     raise Exception('too big %dx%d' % (w, h))
 sprite_names = list(idx['sprites'].keys())
@@ -159,7 +159,14 @@ for c in (INK, PAPER, RED, CREAM, GREEN, OCHRE):
     if c not in ocols: ocols.append(c)
 assert len(ocols) <= 15, len(ocols)
 def save_ui(n, im): im.save(A + 'png/o_' + n + '.png')
-im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line([(0, 0), (7, 0)], fill=CREAM); d.line([(0, 0), (0, 7)], fill=CREAM); save_ui('corner', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 7, 1], fill=CREAM); d.rectangle([0, 0, 1, 7], fill=CREAM); save_ui('corner', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line([(0, 0), (4, 0)], fill=CREAM); d.line([(0, 0), (0, 4)], fill=CREAM); save_ui('af', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 5, 1], fill=GREEN); d.rectangle([0, 0, 1, 5], fill=GREEN); save_ui('afok', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line([(1, 4), (7, 4)], fill=CREAM); d.line([(4, 1), (4, 7)], fill=CREAM); d.point((4, 4), fill=(0,0,0,0)); save_ui('cross', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.polygon([(1, 0), (7, 3), (7, 4), (1, 7)], fill=INK); d.polygon([(2, 2), (5, 3), (5, 4), (2, 5)], fill=OCHRE); save_ui('arrow', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.polygon([(0, 7), (3, 1), (4, 1), (7, 7)], fill=INK); d.polygon([(2, 5), (3, 3), (4, 3), (5, 5)], fill=OCHRE); save_ui('arrowv', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([3, 3, 4, 4], fill=OCHRE); d.point((3, 2), fill=CREAM); save_ui('mote', im)
+im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([3, 3, 4, 4], fill=GREEN); d.point((4, 3), fill=CREAM); save_ui('fly', im)
 im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.line([(2, 8), (14, 8)], fill=RED); d.line([(8, 2), (8, 14)], fill=RED); save_ui('reticle', im)
 im = Image.new('RGBA', (8, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([0, 0, 7, 10], fill=PAPER, outline=INK); d.rectangle([3, 2, 4, 6], fill=RED); d.rectangle([3, 8, 4, 8], fill=RED); d.polygon([(2, 11), (5, 11), (3, 14)], fill=PAPER); save_ui('bubble', im)
 im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rectangle([1, 1, 2, 2], fill=RED); d.rectangle([5, 1, 6, 2], fill=RED); d.rectangle([0, 2, 7, 4], fill=RED); d.rectangle([1, 5, 6, 5], fill=RED); d.rectangle([2, 6, 5, 6], fill=RED); d.point((3, 7), fill=RED); d.point((4, 7), fill=RED); save_ui('heart', im)
@@ -168,7 +175,7 @@ for k in range(17):
     a = math.pi - k * math.pi / 16
     d.line([(32, 31), (32 + math.cos(a) * 28, 31 - math.sin(a) * 28)], fill=INK, width=2); save_ui('needle%d' % k, im)
 im = Image.new('RGBA', (8, 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.polygon([(1, 0), (6, 3), (6, 4), (1, 7)], fill=RED); save_ui('cursor', im)
-ui_names = ['corner', 'reticle', 'bubble', 'heart', 'cursor'] + ['needle%d' % k for k in range(17)]
+ui_names = ['corner', 'af', 'afok', 'cross', 'arrow', 'arrowv', 'mote', 'fly', 'reticle', 'bubble', 'heart', 'cursor'] + ['needle%d' % k for k in range(17)]
 obj_entries = []
 for n in obj_names + ui_names:
     sp = build_sprite('o_' + n, ['o_' + n], pal_override=ocols)
@@ -197,12 +204,13 @@ for ch in chars:
     adv = int(round(font.getlength(ch)))
     if ch == ' ': adv = 3
     if ch in '★☆': adv = 9
-    w = max(adv, (bb[2] if bb else 0))
+    l0 = bb[0] if bb else 0
+    w = (bb[2] - l0) if bb else adv
     rows = []
     for y in range(10):
         v = 0
         for x in range(min(w, 14)):
-            if im.getpixel((x, y)): v |= 1 << x
+            if im.getpixel((x + l0, y)): v |= 1 << x
         rows.append(v)
     glyph_rows += rows; widths.append(min(w + 1, 12) if ch != ' ' else 3)
 u16arr('font_rows', glyph_rows); u16arr('font_w', widths)

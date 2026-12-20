@@ -11,6 +11,8 @@ void gen_region(int r);
 void load_tileset(int r);
 void draw_world(int force);
 void scroll_world(void);
+void world_bgcnt(void);
+extern u8 gnd[];
 void apply_tint(int minutes, int dark);
 void flush_palette(void);
 int passableT(int t);

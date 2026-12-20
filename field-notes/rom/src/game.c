@@ -129,7 +129,7 @@ static void populate(void) {
   for (int s = 0; s < 20; s++) {
     if (SPECIES[s].region != curRegion || !(SPECIES[s].times & now)) continue;
     const Species *sp = &SPECIES[s];
-    int want = sp->hidden ? 3 : sp->big ? 2 : 3, have = countSp(s);
+    int want = sp->hidden ? 3 : sp->big ? 3 : 4, have = countSp(s);
     if (sp->hidden) {
       int rock = sp->hab == HAB_ROCK;
       for (int b = 0; b < nBurrows && have < want; b++) {
@@ -231,7 +231,7 @@ static void draw_hud(void) {
 
 /* ================= forward decls ================= */
 static void open_pause(void); static void open_camp(void); static void open_travel(void); static void visit_office(void);
-static void enter_camera(void); static void complete_assignment(void); static void check_guide_goals(void);
+static void enter_camera(void); static void enter_camera_first(void); static void complete_assignment(void); static void check_guide_goals(void);
 static void open_guide(int focus); static void open_entry(int i); static void open_essay(void); static void start_espresso(void);
 static void open_camset(void);
 
@@ -409,7 +409,7 @@ static void update_dogs(void) {
     }
     if (best >= 0) {
       A[best].pointedUntil = frameCount + 900; dogs[1].pointA = best; dogs[1].pointT = 144;
-      if (!(S.flags & F_RUE)) { S.flags |= F_RUE; say1(0, "Rue freezes mid-step, one paw raised, nose pointed. She's pointing!", 0); say1(0, "Something is out there the way she's facing. Walk, don't run.", 0); }
+      if (!(S.flags & F_RUE)) { S.flags |= F_RUE; say1(0, "Rue freezes mid-step, one paw raised, nose pointed. She's pointing!", 0); say1(0, "Something is out there the way she's facing. Follow the arrow, and walk, don't run.", 0); say1(0, "Tip: press L any time to stop and listen for wildlife nearby.", 0); }
     }
   }
   if (!(S.flags & F_MOOSEMET) && mode == M_PLAY) {
@@ -430,7 +430,10 @@ static int blocked(int x, int y) {
   return 0;
 }
 static void interact(void);
+static int scanT, scanCD;
 static void update_player(void) {
+  if (scanCD) scanCD--; if (scanT) scanT--;
+  if (HIT(KEY_L)) { if (scanCD) toast("Catch your breath first."); else { scanT = 200; scanCD = 420; sfx(SFX_SNIFF); toast("You stop and listen..."); } }
   int dx = (HELD(KEY_RIGHT) ? 1 : 0) - (HELD(KEY_LEFT) ? 1 : 0), dy = (HELD(KEY_DOWN) ? 1 : 0) - (HELD(KEY_UP) ? 1 : 0);
   P.running = HELD(KEY_B) && (dx || dy); P.moving = dx || dy;
   if (P.moving) {
@@ -444,7 +447,7 @@ static void update_player(void) {
     if (idist(lx - (P.x >> 8), ly - (P.y >> 8)) >= 2) { trailX[trailN & 63] = P.x >> 8; trailY[trailN & 63] = P.y >> 8; trailN++; }
   } else P.frame = 0;
   if (HIT(KEY_A)) interact();
-  if (HIT(KEY_R) || HIT(KEY_SELECT)) enter_camera();
+  if (HIT(KEY_R) || HIT(KEY_SELECT)) enter_camera_first();
   if (HIT(KEY_START)) open_pause();
 }
 static void interact(void) {
@@ -464,21 +467,25 @@ static void interact(void) {
 static void update_wind(void) {
   if (--windT <= 0) { windTarget = windA + rndn(103) - 51; windT = 2400 + rndn(2400); }
   int diff = ((windTarget - windA + 128) & 255) - 128; if ((frameCount & 7) == 0 && diff) windA = (windA + (diff > 0 ? 1 : -1)) & 255;
-  if ((frameCount & 31) == 0) hudDirty = 1;
+  { static int lastDir = -1; int d = ((windA + 16) & 255) >> 5; if (d != lastDir) { lastDir = d; hudDirty = 1; } }
 }
 
 /* ================= camera ================= */
-static const u8 CROPW[4] = { 240, 160, 112, 80 };
+static const u8 CROPW[4] = { 192, 144, 112, 80 };
+static int flashT, afSp = -1, afX, afY, afW, afH, afOk, vfDirty;
 typedef struct { int ax, ay, holding, holdT, t, sx, sy, psx, psy, w, h; } Cam;
 static Cam C;
 static void enter_camera(void) {
   static const s8 dd[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
   C.ax = (P.x >> 8) + dd[P.dir][0] * 50; C.ay = (P.y >> 8) - 8 + dd[P.dir][1] * 40;
   int z = S.zoom > S.lens ? S.lens : S.zoom; C.w = CROPW[z]; C.h = C.w * 2 / 3; C.holding = 0; C.holdT = 0;
-  mode = M_CAMERA; redraw_mode();
-  if (!(S.flags & F_CAM)) { S.flags |= F_CAM; sayv("Field tip", teach_camera, 0); }
+  mode = M_CAMERA; redraw_mode(); afSp = -1; vfDirty = 1;
 }
-static void exit_camera(void) { mode = M_PLAY; WIN0H = 0; WIN0V = 0; DISPCNT &= ~0x2000; BLDCNT = 0; redraw_mode(); }
+static void enter_camera_first(void) {
+  if (!(S.flags & F_CAM)) { S.flags |= F_CAM; sayv("Field tip", teach_camera, enter_camera); return; }
+  enter_camera();
+}
+static void exit_camera(void) { mode = M_PLAY; WIN0H = 0; WIN0V = 0; DISPCNT &= ~0x6000; BLDCNT = 0; redraw_mode(); }
 static int breathMax(void) { return 144 + (S.ration ? 96 : 0); }
 static void take_photo(void);
 static void update_camera(void) {
@@ -524,7 +531,7 @@ static void record_photo(int sp, int stars, int beh, int T0) {
 static void draw_photo_card(void);
 static void take_photo(void) {
   int vx, vy; cam_view(&vx, &vy);
-  sfx(SFX_SHUTTER); S.shots++;
+  sfx(SFX_SHUTTER); S.shots++; flashT = 8;
   for (int i = 0; i < MAXA; i++) { Animal *a = &A[i]; if (a->active && a->state == ST_IDLE && idist((a->x - P.x) >> 8, (a->y - P.y) >> 8) < 51) { a->state = ST_ALERT; a->alertT = 120; } }
   int best = -1, bestSc = 0, bx = 0, by = 0, bw = 0, bh = 0, bov = 0;
   for (int i = 0; i < MAXA; i++) {
@@ -603,10 +610,11 @@ static void page(const char *title, const char *sub) {
 }
 static void draw_menu(void) {
   int y = menuTop;
+  cv_rect(8, menuTop - 2, 224, nItems * 13 + 2, C_PAPER);
   for (int i = 0; i < nItems; i++) {
     int f = i == focus;
-    if (f) { cv_rect(10, y - 1, 220, 12, C_RED); }
-    cv_text(16, y, items[i].label, f ? C_PAPER : items[i].dis ? C_GREY : C_INK);
+    if (f) { cv_rect(10, y - 1, 220, 12, C_PAPER2); cv_rect(10, y - 1, 2, 12, C_RED); cv_text(15, y, ">", C_RED); }
+    cv_text(24, y, items[i].label, f ? C_RED : items[i].dis ? C_GREY : C_INK);
     y += 13;
   }
   cv_rect(8, 140, 224, 14, C_PAPER2);
@@ -776,7 +784,9 @@ static void check_guide_goals(void) {
 /* ================= photo display (guide/essay/cards) ================= */
 static int shownRegion = -1;
 static void show_photo(const Photo *ph, int wx, int wy, int ww, int wh) {
-  if (ph->region != curRegion) { gen_region(ph->region); load_tileset(ph->region); shownRegion = ph->region; }
+  int loaded = shownRegion >= 0 ? shownRegion : curRegion;
+  if (ph->region != loaded) { u16 dc = DISPCNT; DISPCNT = dc & ~0x0E00; gen_region(ph->region); load_tileset(ph->region); DISPCNT = dc; }
+  shownRegion = ph->region == curRegion ? -1 : ph->region;
   int x0 = ph->cx - ph->cw / 2, y0 = ph->cy - ph->ch / 2;
   camX = ph->cx - (wx + ww / 2); camY = ph->cy - (wy + wh / 2);
   draw_world(1); scroll_world();
@@ -786,7 +796,7 @@ static void show_photo(const Photo *ph, int wx, int wy, int ww, int wh) {
     const SpriteSet *s = &SPRITES[ph->sub[i].spr]; int bank = 10 + i;
     for (int k = 0; k < 16; k++) palBase[256 + bank * 16 + k] = s->pal[k];
     upload(TILE_ANIM + (9 + i) * 64, ph->sub[i].spr, ph->sub[i].pose, ph->sub[i].frame, -1);
-    dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, bank, ph->sub[i].flip, 1, 100 - i);
+    dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, bank, ph->sub[i].flip, 2, 100 - i);
   }
   apply_tint(tm[ph->tod], ph->dark);
   (void)x0; (void)y0;
@@ -823,12 +833,12 @@ static void draw_guide(void) {
   char b[32]; char *p = sfmt_int(b, guideCount()); scat(p, " of 20 documented"); cv_text(90, 8, b, C_MUTED);
   for (int i = 0; i < 20; i++) {
     int col = i / 10, row = i % 10, x = 10 + col * 112, y = 22 + row * 12;
-    if (i == gFocus) cv_rect(x - 2, y - 1, 110, 12, C_RED);
-    int fc = i == gFocus ? C_PAPER : C_INK;
+    if (i == gFocus) { cv_rect(x - 2, y - 1, 110, 12, C_PAPER2); cv_rect(x - 2, y - 1, 2, 12, C_RED); }
+    int fc = i == gFocus ? C_RED : C_INK;
     char n[4] = { '0' + (i + 1) / 10, '0' + (i + 1) % 10, 0 };
-    cv_text(x, y, n, i == gFocus ? C_PAPER : C_RED);
-    if (S.stars[i]) { cv_text_clip(x + 14, y, SPECIES[i].name, fc, 92); }
-    else cv_text(x + 14, y, ". . .", i == gFocus ? C_PAPER : C_GREY);
+    cv_text(x + 1, y, n, C_MUTED);
+    if (S.stars[i]) { cv_text_clip(x + 15, y, SPECIES[i].name, fc, 76); char st[4]; int k; for (k = 0; k < S.stars[i]; k++) st[k] = '\200'; st[k] = 0; cv_text(x + 100, y, k == 3 ? "\200" : "", C_OCHRE); }
+    else cv_text(x + 15, y, ". . .", C_GREY);
   }
   cv_rect(8, 143, 224, 11, C_PAPER2); cv_text(12, 143, "A: open   B: back", C_MUTED);
 }
@@ -884,7 +894,7 @@ static void entry_update(void) {
   else if (HIT(KEY_UP) && eScroll) { eScroll--; draw_entry(); sfx(SFX_BLIP); }
   else if (HIT(KEY_B) || HIT(KEY_A)) { restore_world(); open_guide(eIdx); }
   else { // keep the photo sprites on screen
-    if (S.stars[eIdx]) { const Photo *ph = &S.photo[eIdx]; for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 1, 100 - i); }
+    if (S.stars[eIdx]) { const Photo *ph = &S.photo[eIdx]; for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 2, 100 - i); }
     else { const SpriteSet *s = &SPRITES[SPECIES[eIdx].sprite]; int bw = OBJW[s->shape][s->size], bh = OBJH[s->shape][s->size]; dl_add(100, 66 - bw / 2, 64 - bh / 2, s->shape, s->size, TILE_ANIM + 9 * 64, 9, 0, 0); }
   }
 }
@@ -959,7 +969,7 @@ static void essay_update(void) {
     int s = cand[eFocus]; if (pick[s]) { pick[s] = 0; nPick--; } else if (nPick < 6) { pick[s] = 1; nPick++; } else sfx(SFX_BAD);
     draw_essay();
   }
-  if (eFocus < nCand) { const Photo *ph = &S.photo[cand[eFocus]]; for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 1, 100 - i); }
+  if (eFocus < nCand) { const Photo *ph = &S.photo[cand[eFocus]]; for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 2, 100 - i); }
 }
 static void draw_end(void) {
   cv_clear();
@@ -990,7 +1000,7 @@ static void end_update(void) {
   if (endPage == 0) {
     if (++endT > 180) { endT = 0; endSlide++; draw_end(); }
     const Photo *ph = &S.photo[S.essay[endSlide % 6]];
-    for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 1, 100 - i);
+    for (int i = 0; i < ph->n && i < 3; i++) dl_set(ph->sub[i].spr, ph->sub[i].x, ph->sub[i].y, TILE_ANIM + (9 + i) * 64, 10 + i, ph->sub[i].flip, 2, 100 - i);
     if (HIT(KEY_A)) { endPage = 1; draw_end(); }
   } else if (HIT(KEY_A) || HIT(KEY_B)) { mode = M_PLAY; redraw_mode(); }
 }
@@ -1005,9 +1015,9 @@ static void draw_title(void) {
 }
 static void show_title(void) {
   DISPCNT = 0x1340 & ~0x2000; // BG0, BG1, OBJ
-  BGCNT(1) = (0 << 2) | (28 << 8) | (2) | (0 << 14);
+  BGCNT(1) = (0 << 2) | (26 << 8) | (2) | (0 << 14);
   dma_copy((void *)0x06000000, title_tiles, sizeof title_tiles);
-  for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) VRAM[(0xE000 >> 1) + y * 32 + x] = (x < 30 && y < 20) ? title_map[y * 30 + x] : 0;
+  for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) VRAM[(0xD000 >> 1) + y * 32 + x] = (x < 30 && y < 20) ? title_map[y * 30 + x] : 0;
   for (int i = 0; i < 192; i++) palBase[i] = title_pal[i];
   BGHOFS(1) = 0; BGVOFS(1) = 0;
   for (int i = 0; i < 512; i++) palOut[i] = palBase[i];
@@ -1020,7 +1030,10 @@ static void start_game(int fresh) {
     memset(&S, 0, sizeof S); S.unlocked = 1; S.biltongAt = -1; S.sound = 1;
   }
   soundOn = S.sound;
-  BGCNT(1) = (0 << 2) | (28 << 8) | (2) | (3 << 14); // 64x64
+  world_bgcnt();
+#ifdef TEST
+  if (SRAM[0x7100]) { S.region = SRAM[0x7100] - 1; S.px = 0; }
+#endif
   load_region(S.region, !fresh && hasSave);
   mode = M_PLAY; redraw_mode();
   if (fresh || !hasSave) {
@@ -1028,7 +1041,7 @@ static void start_game(int fresh) {
     say1(0, "You've just been hired as a freelance wildlife photographer for the Foothills Ledger, a small paper with a big readership of bird people.", 0);
     say1(0, "Your crew: Moose, a big brown dog with a nose like a bloodhound, and Rue, a sharp little dog who points at anything that breathes.", 0);
     say1(0, "Your editor is Isabel. Yes, your wife. She runs the Ledger, and she's waiting at the office just up the trail from your truck.", intro_done);
-  } else toast("Welcome back");
+  } else toast("Welcome back. L: listen for wildlife");
 #ifdef TEST
   if (HELD(KEY_L)) { // debug: unlock everything and fake 16 photos for the endgame
     S.unlocked = 31; S.lens = 3; S.concepts = 14;
@@ -1048,7 +1061,7 @@ static void intro_done(void) {
   say1("Isabel", "\"Morning, photographer. Here's how this works: I give you assignments, you bring me pictures, and nobody gets eaten.\"", 0);
   say1("Isabel", ASSIGN[0].brief, 0);
   if (tod() == TOD_NIGHT) say1("Isabel", "\"Also, it's the middle of the night. The deer are out, but the light is terrible. Camp is west of the truck if you'd rather sleep till dawn.\"", 0);
-  say1("Isabel", "Tip: walk into the sage and watch Rue. When she points, something's nearby. START opens your notes.", 0);
+  say1("Isabel", "Tip: walk into the sage and watch Rue. When she points, something's nearby. Press L to stop and listen. START opens your notes.", 0);
   S.flags |= F_INTRO; save_now();
 }
 static void title_update(void) {
@@ -1068,7 +1081,25 @@ static void redraw_mode(void) {
 static void save_now(void) { S.px = P.x >> 8; S.py = P.y >> 8; S.dir = P.dir; S.region = curRegion; sram_save(&S, sizeof S); }
 
 /* ================= frame: draw sprites ================= */
+static void edge_arrow(int wx, int wy, int bob) {
+  int sx = wx - camX, sy = wy - camY;
+  if (sx >= 8 && sx <= 232 && sy >= 24 && sy <= 160) { dl_add(997, sx - 4, sy - 11 - bob, 0, 0, ogBase[OG_ARROWV], 3, 2, 1); return; }
+  int cx = 120, cy = 84, dx = sx - cx, dy = sy - cy, adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+  if (adx * 66 > ady * 112) { int x = dx > 0 ? 228 - bob : 4 + bob, y = cy + dy * 112 / (adx ? adx : 1); if (y < 18) y = 18; if (y > 146) y = 146; dl_add(997, x, y - 4, 0, 0, ogBase[OG_ARROW], 3, dx < 0, 1); }
+  else { int y = dy > 0 ? 148 - bob : 16 + bob, x = cx + dx * 66 / (ady ? ady : 1); if (x < 6) x = 6; if (x > 226) x = 226; dl_add(997, x - 4, y, 0, 0, ogBase[OG_ARROWV], 3, dy > 0 ? 2 : 0, 1); }
+}
+static void draw_finders(void) {
+  if (mode != M_PLAY && mode != M_DIALOG) return;
+  int bob = (frameCount >> 3) & 1 ? 2 : 0;
+  if (scanT && ((scanT >> 3) & 3) != 0) for (int i = 0; i < MAXA; i++) {
+    Animal *a = &A[i]; if (!a->active || a->state == ST_GONE || a->state == ST_HIDDEN) continue;
+    if (idist((a->x - P.x) >> 8, (a->y - P.y) >> 8) > 420) continue;
+    { int x, y, w, h; sprite_box(a, &x, &y, &w, &h); edge_arrow(x + w / 2, y, bob); }
+  }
+  if (dogs[1].pointA >= 0 && dogs[1].pointT > 0) { Animal *a = &A[dogs[1].pointA]; if (a->active && a->state != ST_GONE) { int x, y, w, h; sprite_box(a, &x, &y, &w, &h); edge_arrow(x + w / 2, y, bob); } }
+}
 static void draw_entities(void) {
+  draw_finders();
   // static objects
   for (int i = 0; i < nObjs; i++) {
     Obj *o = &objs[i];
@@ -1100,29 +1131,107 @@ static void draw_entities(void) {
   upload(TILE_PLAYER, SPR_PLAYER, pose, P.frame, 14);
   dl_set(SPR_PLAYER, px, py, TILE_PLAYER, 0, 0, 2, py);
 }
+static void cv_text_sh(int x, int y, const char *s, int c) { cv_text(x + 1, y + 1, s, C_DARK); cv_text(x, y, s, c); }
+static void af_scan(int vx, int vy) {
+  int best = -1, bestSc = 0;
+  for (int i = 0; i < MAXA; i++) {
+    Animal *a = &A[i]; if (!a->active || a->state == ST_HIDDEN || a->state == ST_GONE) continue;
+    int x, y, w, h; sprite_box(a, &x, &y, &w, &h);
+    int ix = (x + w < vx + C.w ? x + w : vx + C.w) - (x > vx ? x : vx), iy = (y + h < vy + C.h ? y + h : vy + C.h) - (y > vy ? y : vy);
+    if (ix <= 0 || iy <= 0) continue;
+    int ov = ix * iy * 100 / (w * h); if (ov < 30) continue;
+    int cx = (x + w / 2 - vx) * 100 / C.w, cy = (y + h / 2 - vy) * 100 / C.h;
+    int sc = ov * w * h / 100 * (120 - idist(cx - 50, cy - 50)) / 100 + 1;
+    if (sc > bestSc) { bestSc = sc; best = i; afX = x; afY = y; afW = w; afH = h; afOk = ov >= 95 && (w * 100 / C.w >= 15 || h * 100 / C.h >= 15); }
+  }
+  int sp = best >= 0 ? A[best].sp : -1;
+  if (sp != afSp) { afSp = sp; vfDirty = 1; }
+}
 static void draw_viewfinder(void) {
   int vx, vy; cam_view(&vx, &vy);
   int sx = vx - camX, sy = vy - camY;
-  // window: darken outside the crop
-  DISPCNT |= 0x2000; WIN0H = ((sx < 0 ? 0 : sx) << 8) | (sx + C.w > 240 ? 240 : sx + C.w); WIN0V = ((sy < 0 ? 0 : sy) << 8) | (sy + C.h > 160 ? 160 : sy + C.h);
-  WININ = 0x3F; WINOUT = 0x3F; BLDCNT = (3 << 6) | 0x12 | 0x20; BLDY = C.w < 240 ? 7 : 0;
-  dl_add(1000, sx + 1, sy + 1, 0, 1, ogBase[OG_CORNER], 3, 0, 0);
-  dl_add(1000, sx + C.w - 16 - 1, sy + 1, 0, 1, ogBase[OG_CORNER], 3, 1, 0);
-  dl_add(1000, sx + 1, sy + C.h - 9, 0, 1, ogBase[OG_CORNER], 3, 0, 0); // bottom corners use same glyph
-  dl_add(1000, sx + C.w / 2 - 8, sy + C.h / 2 - 8, 0, 1, ogBase[OG_RETICLE], 3, 0, 0);
-  // breath bar + settings text
+  int x0 = sx < 0 ? 0 : sx, x1 = sx + C.w > 240 ? 240 : sx + C.w, y0 = sy < 0 ? 0 : sy, y1 = sy + C.h > 160 ? 160 : sy + C.h;
+  DISPCNT |= 0x2000; WIN0H = (x0 << 8) | x1; WIN0V = (y0 << 8) | y1;
+  WINOUT = 0x3F;
+  if (flashT > 0) { WININ = 0x3F; BLDCNT = (2 << 6) | 0x3E | 0x20; BLDY = flashT > 5 ? 16 : flashT * 3; flashT--; }
+  else { WININ = 0x1F; BLDCNT = (3 << 6) | 0x3E | 0x20; BLDY = 10; }
+  if (mode != M_CAMERA) return;
+  // frame corners + centre cross
+  dl_add(1000, sx, sy, 0, 0, ogBase[OG_CORNER], 3, 0, 0);
+  dl_add(1000, sx + C.w - 8, sy, 0, 0, ogBase[OG_CORNER], 3, 1, 0);
+  dl_add(1000, sx, sy + C.h - 8, 0, 0, ogBase[OG_CORNER], 3, 2, 0);
+  dl_add(1000, sx + C.w - 8, sy + C.h - 8, 0, 0, ogBase[OG_CORNER], 3, 3, 0);
+  dl_add(1000, sx + C.w / 2 - 4, sy + C.h / 2 - 4, 0, 0, ogBase[OG_CROSS], 3, 0, 0);
+  // autofocus brackets on the best subject
+  if ((frameCount & 3) == 0) af_scan(vx, vy);
+  if (afSp >= 0) {
+    int ax0 = afX - camX - 2, ay0 = afY - camY - 2, ax1 = afX + afW - camX + 2, ay1 = afY + afH - camY + 2;
+    int g = afOk ? ogBase[OG_AFOK] : ogBase[OG_AF];
+    if (!afOk && (frameCount & 8)) { ax0--; ay0--; ax1++; ay1++; }
+    dl_add(1001, ax0, ay0, 0, 0, g, 3, 0, 0); dl_add(1001, ax1 - 8, ay0, 0, 0, g, 3, 1, 0);
+    dl_add(1001, ax0, ay1 - 8, 0, 0, g, 3, 2, 0); dl_add(1001, ax1 - 8, ay1 - 8, 0, 0, g, 3, 3, 0);
+  }
+  // readouts in the dark margins
   int bm = breathMax(), hT = C.holding ? C.holdT : 0;
-  if ((frameCount & 3) == 0) {
-    cv_rect(0, 136, 240, 24, C_CLR);
-    int frac = 58 - hT * 58 / (bm + 60); if (frac < 0) frac = 0;
-    cv_rect(6, 150, 60, 6, C_DARK); cv_rect(7, 151, frac, 4, hT > bm ? C_RED : hT > 30 ? C_GREEN : C_CREAM);
-    const char *lbl = hT > bm ? "SHAKY: release!" : hT > 30 ? "STEADY: release" : C.holding ? "breathe..." : "hold A to steady";
-    int lw = text_w(lbl); cv_darkbox(70, 148, lw + 6, 11); cv_text(73, 148, lbl, hT > bm ? C_RED : hT > 30 ? C_GREEN : C_CREAM);
-    char b[64]; int z = S.zoom > S.lens ? S.lens : S.zoom; char *p = scat(b, LENSN[z]);
-    if (S.concepts & CON_SHUTTER) p = scat(p, S.shutter ? "  1/60" : "  1/2000");
-    if (S.concepts & CON_APERTURE) p = scat(p, S.aperture ? "  f/11" : "  f/2.8");
-    if (S.concepts & CON_ISO) p = scat(p, S.iso ? "  ISO 3200" : "  ISO 100");
-    int bw2 = text_w(b); cv_rect(0, 136, 240, 11, C_CLR); cv_darkbox(4, 136, bw2 + 6, 11); cv_text(7, 136, b, C_CREAM);
+  static int lastState = -1; int st = hT > bm ? 3 : hT > 30 ? 2 : C.holding ? 1 : 0;
+  if (st != lastState) { lastState = st; vfDirty = 1; }
+  int ty = y0 >= 13 ? y0 - 12 : 2, by = y1 <= 147 ? y1 + 2 : 147;
+  if (vfDirty) {
+    vfDirty = 0;
+    cv_rect(0, 0, 240, 14, C_CLR); cv_rect(0, 146, 240, 14, C_CLR);
+    if (ty != 2) cv_rect(0, ty, 240, 12, C_CLR); if (by != 147) cv_rect(0, by, 240, 12, C_CLR);
+    char b[64]; int z = S.zoom > S.lens ? S.lens : S.zoom; char *p = b; *p = 0;
+    if (S.concepts & CON_SHUTTER) p = scat(p, S.shutter ? "1/60 " : "1/2000 ");
+    if (S.concepts & CON_APERTURE) p = scat(p, S.aperture ? "f11 " : "f2.8 ");
+    if (S.concepts & CON_ISO) p = scat(p, S.iso ? "ISO3200" : "ISO100");
+    cv_text_sh(x0 + 2, ty, LENSN[z], C_CREAM);
+    if (b[0]) cv_text_sh(x1 - text_w(b) - 2, ty, b, C_OCHRE);
+    const char *lbl = st == 3 ? "Shaky!" : st == 2 ? "Release" : st == 1 ? "Breathe" : "Hold A";
+    cv_text_sh(x0 + 42, by, lbl, st == 3 ? C_RED : st == 2 ? C_GREEN : C_CREAM);
+    const char *nm = afSp < 0 ? "" : S.stars[afSp] ? SPECIES[afSp].name : "Unknown animal";
+    int nw = text_w(nm); if (nw > x1 - x0 - 90) nw = x1 - x0 - 90;
+    if (*nm) { cv_text_clip(x1 - nw - 1, by + 1, nm, C_DARK, nw); cv_text_clip(x1 - nw - 2, by, nm, afOk ? C_GREEN : C_CREAM, nw); }
+  }
+  // breath meter (redrawn each frame: tiny)
+  int frac = 36 - hT * 36 / (bm + 60); if (frac < 0) frac = 0;
+  if ((frameCount & 1) == 0) { cv_rect(x0 + 2, by + 3, 38, 6, C_DARK); cv_rect(x0 + 3, by + 4, frac, 4, st == 3 ? C_RED : st == 2 ? C_GREEN : C_CREAM); }
+}
+
+/* ================= night lantern (HDMA circle window) + ambient life ================= */
+static u16 lanternTab[161]; static int lanternOn;
+static void lantern_build(int cx, int cy) {
+  static u8 half[48]; static int init;
+  if (!init) { init = 1; for (int d = 0; d < 48; d++) half[d] = isqrt(48 * 48 - d * d); }
+  for (int y = 0; y < 161; y++) {
+    int dy = y - cy; if (dy < 0) dy = -dy;
+    if (dy >= 48) { lanternTab[y] = 0; continue; }
+    int h = half[dy], x0 = cx - h, x1 = cx + h; if (x0 < 0) x0 = 0; if (x1 > 240) x1 = 240; if (x1 <= x0) { lanternTab[y] = 0; continue; }
+    lanternTab[y] = (x0 << 8) | x1;
+  }
+}
+static void lantern_vblank(void) {
+  DMA0CNT = 0;
+  if (!lanternOn) return;
+  WIN0H = lanternTab[0]; DMA0SAD = (u32)&lanternTab[1]; DMA0DAD = 0x04000040; DMA0CNT = 1 | (0xA240u << 16);
+}
+typedef struct { s16 x, y, vx, vy; u8 life, kind; } Mote;
+static Mote motes[8];
+static void update_ambient(void) {
+  int night = tod() == TOD_NIGHT;
+  for (int i = 0; i < 8; i++) {
+    Mote *m = &motes[i];
+    if (!m->life) {
+      if ((rnd() & 31) != 0) continue;
+      m->kind = night; m->x = (camX + (rnd() % 240)) << 4; m->y = (camY + 20 + (rnd() % 130)) << 4;
+      if (!night && curRegion != 1 && curRegion != 3 && (rnd() & 1)) continue;
+      m->vx = (s16)((isin(windA) * 12 >> 12) + (int)(rnd() % 9) - 4); m->vy = (s16)((int)(rnd() % 7) - 4); m->life = 120 + (rnd() & 127);
+    }
+    m->life--; m->x += m->vx; m->y += m->vy;
+    if ((frameCount & 15) == 0) { m->vx += (int)(rnd() % 5) - 2; m->vy += (int)(rnd() % 5) - 2; if (m->vx > 10) m->vx = 10; if (m->vx < -10) m->vx = -10; if (m->vy > 8) m->vy = 8; if (m->vy < -8) m->vy = -8; }
+    int sx = (m->x >> 4) - camX, sy = (m->y >> 4) - camY;
+    if (sx < -8 || sx > 248 || sy < -8 || sy > 168) { m->life = 0; continue; }
+    if (m->kind && ((m->life >> 4) & 3) == 0) continue; // fireflies blink
+    dl_add(998, sx - 4, sy - 4, 0, 0, ogBase[m->kind ? OG_FLY : OG_MOTE], 3, 0, 1);
   }
 }
 
@@ -1161,15 +1270,25 @@ int main(void) {
       case M_END: end_update(); break;
     }
     int live = mode == M_PLAY || mode == M_CAMERA || (mode == M_DIALOG && dlgReturn != M_PHOTO);
+    if (lanternOn && !(mode == M_PLAY || mode == M_DIALOG)) { lanternOn = 0; DISPCNT &= ~0x6000; BLDCNT = 0; }
     if (mode != M_TITLE && curRegion >= 0 && (live || mode == M_PHOTO || mode == M_MENU || mode == M_ESPRESSO)) {
       if (live) { update_wind(); update_animals(); update_dogs(); }
       int inCam = mode == M_CAMERA || mode == M_PHOTO || (mode == M_MENU && menuId == MN_CAMSET) || (mode == M_DIALOG && dlgReturn == M_CAMERA);
       if (inCam) { camX = C.ax - 120; camY = C.ay - 80; }
       else { camX = (P.x >> 8) - 120; camY = (P.y >> 8) - 88; }
       if (camX < 0) camX = 0; if (camY < 0) camY = 0; if (camX > MW * TS - 240) camX = MW * TS - 240; if (camY > MH * TS - 160) camY = MH * TS - 160;
-      if (mode != M_MENU && mode != M_ESPRESSO) { draw_world(0); draw_entities(); }
-      if (inCam && mode != M_MENU) draw_viewfinder(); else if (DISPCNT & 0x2000) { DISPCNT &= ~0x2000; BLDCNT = 0; }
-      if ((frameCount & 63) == 0) { int m = dayMin(); if (m / 10 != tintM) { tintM = m / 10; apply_tint(m, 0); } if (todOf(m) != lastTod) populate(); if ((frameCount & 1023) == 0) save_now(); hudDirty = 1; }
+      if (mode != M_MENU && mode != M_ESPRESSO) { draw_world(0); draw_entities(); if (!inCam) update_ambient(); }
+      int wantLantern = !inCam && tod() == TOD_NIGHT && (mode == M_PLAY || mode == M_DIALOG);
+      if (inCam && mode != M_MENU) { lanternOn = 0; DISPCNT &= ~0x4000; draw_viewfinder(); }
+      else if (wantLantern) {
+        int cx = (P.x >> 8) - camX, cy = (P.y >> 8) - camY - 10; lanternOn = 1;
+#define CL(v, hi) ((v) < 0 ? 0 : (v) > (hi) ? (hi) : (v))
+        WIN0H = (CL(cx - 46, 240) << 8) | CL(cx + 46, 240); WIN0V = (CL(cy - 24, 160) << 8) | CL(cy + 24, 160);
+        WIN1H = (CL(cx - 24, 240) << 8) | CL(cx + 24, 240); WIN1V = (CL(cy - 40, 160) << 8) | CL(cy + 40, 160);
+        DISPCNT |= 0x6000; WININ = 0x1F1F; WINOUT = 0x3F; BLDCNT = (3 << 6) | 0x3E | 0x20; BLDY = 8;
+      }
+      else { lanternOn = 0; if (DISPCNT & 0x6000) { DISPCNT &= ~0x6000; BLDCNT = 0; } }
+      if ((frameCount & 63) == 0) { int m = dayMin(); if (m / 10 != tintM) { tintM = m / 10; apply_tint(m, 0); } if (todOf(m) != lastTod) populate(); if ((frameCount & 1023) == 0) save_now(); { static int lastMin = -1; if (m != lastMin) { lastMin = m; hudDirty = 1; } } }
       if (toastT > 0 && --toastT == 0) hudDirty = 1;
       if (mode == M_PLAY && hudDirty) draw_hud();
       else if (mode == M_DIALOG && hudDirty && dlgReturn != M_CAMERA && dlgReturn != M_PHOTO) draw_hud_top();
