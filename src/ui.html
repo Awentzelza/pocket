@@ -36,14 +36,15 @@ body{position:fixed;inset:0;
 .icon:active{background:#ffffff14}
 .icon svg{width:22px;height:22px}
 /* screen */
-#screen{background:linear-gradient(180deg,#2c2c34,#222228);border-radius:14px 14px 36px 14px;
+#screen{background:linear-gradient(180deg,#2c2c34,#222228);border-radius:16px;transition:border-radius .2s;
   box-shadow:0 1px 0 #ffffff10 inset,0 18px 40px #00000070}
+body.dmg #screen{border-radius:14px 14px 40px 14px}
 #screen .led{position:absolute;width:7px;height:7px;border-radius:50%;background:#3b1820;left:12px;top:50%;margin-top:-3px}
 #screen.on .led{background:#ff3c5f;box-shadow:0 0 8px #ff3c5f}
-#lcd{position:absolute;background:#000;border-radius:3px;overflow:hidden}
-#lcd canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#lcd{position:absolute;background:#000;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #00000080,0 1px 0 1px #ffffff0a}
+#lcd canvas{width:100%;height:100%;display:block;image-rendering:auto}
 #grid{position:absolute;inset:0;pointer-events:none;opacity:0;
-  background-image:linear-gradient(#00000038 1px,transparent 1px),linear-gradient(90deg,#00000038 1px,transparent 1px)}
+  background-image:linear-gradient(#00000030 1px,transparent 1px),linear-gradient(90deg,#00000030 1px,transparent 1px)}
 body.grid #grid{opacity:1}
 #lbl{position:absolute;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.18em;color:#76757f;font-weight:600}
 /* empty state */
@@ -59,11 +60,14 @@ body.grid #grid{opacity:1}
 body.split #hinge{display:block}
 /* controls */
 .ctl{touch-action:none}
-#dpad .arm{position:absolute;background:linear-gradient(180deg,#34343c,#2a2a31);box-shadow:0 3px 0 #0b0b0e,0 8px 18px #00000060}
+#dpad{filter:drop-shadow(0 4px 0 #0b0b0e) drop-shadow(0 10px 12px #00000060)}
+#dpad .arm{position:absolute;background:linear-gradient(180deg,#383841,#2a2a31);box-shadow:inset 0 1px 0 #ffffff12}
+#dpad .v{background:linear-gradient(180deg,#383841,#2b2b32)}
 #dpad .h{left:0;right:0;top:33.5%;bottom:33.5%;border-radius:10px}
 #dpad .v{top:0;bottom:0;left:33.5%;right:33.5%;border-radius:10px}
-#dpad .hub{position:absolute;left:41%;top:41%;width:18%;height:18%;border-radius:50%;background:radial-gradient(#26262c,#303038)}
-#dpad .tri{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.35}
+#dpad .hub{position:absolute;left:40%;top:40%;width:20%;height:20%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#24242a,#2f2f37 70%);box-shadow:inset 0 1px 2px #00000080}
+#dpad .tri{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.4;transition:opacity .05s}
+#dpad.k0 .tr,#dpad.k1 .tl,#dpad.k2 .tu,#dpad.k3 .td{opacity:.85}
 #dpad .tu{left:50%;top:9%;margin-left:-7px;border-bottom-color:#fff;border-top:0}
 #dpad .td{left:50%;bottom:9%;margin-left:-7px;border-top-color:#fff;border-bottom:0}
 #dpad .tl{top:50%;left:9%;margin-top:-7px;border-right-color:#fff;border-left:0}
@@ -75,17 +79,17 @@ body.split #hinge{display:block}
 #dpad .g2{top:2%;bottom:66.5%;left:35%;right:35%}
 #dpad .g3{top:66.5%;bottom:2%;left:35%;right:35%}
 .round{position:absolute;border-radius:50%;background:radial-gradient(120% 120% at 35% 25%,#d9466f,var(--accent) 45%,#8d2244);
-  box-shadow:0 4px 0 #4a1426,0 10px 20px #00000070;transition:transform .05s}
-.round.down{transform:translateY(3px);box-shadow:0 1px 0 #4a1426,0 4px 10px #00000070;filter:brightness(1.15)}
+  box-shadow:inset 0 1px 0 #ffffff30,0 4px 0 #4a1426,0 10px 20px #00000070;transition:transform .05s}
+.round.down{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff30,0 1px 0 #4a1426,0 4px 10px #00000070;filter:brightness(1.15)}
 .blab{position:absolute;font-weight:800;color:#a5a3ad;font-size:13px;letter-spacing:.08em}
-.pill{position:absolute;border-radius:999px;background:linear-gradient(180deg,#45454e,var(--pill));box-shadow:0 3px 0 #0b0b0e;transform:rotate(-24deg)}
+.pill{position:absolute;border-radius:999px;background:linear-gradient(180deg,#45454e,var(--pill));box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #0b0b0e;transform:rotate(-24deg)}
 .pill.down{transform:rotate(-24deg) translateY(2px);box-shadow:0 1px 0 #0b0b0e;filter:brightness(1.3)}
 .plab{position:absolute;font-size:10px;letter-spacing:.14em;color:#8b8a92;font-weight:700;text-align:center;transform:rotate(-24deg)}
-#ff{position:absolute;border-radius:999px;border:1px solid #34343c;background:#1d1d23;color:#9a99a3;font-size:12px;font-weight:700;
+#ff{position:absolute;border-radius:999px;border:1px solid #34343c;background:#1d1d23;box-shadow:inset 0 1px 0 #ffffff0a;color:#9a99a3;font-size:12px;font-weight:700;
   letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:4px}
 #ff.on{background:#2b1620;border-color:var(--accent);color:#ff7fa0}
 .sh{position:absolute;display:none;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#a5a3ad;
-  background:linear-gradient(180deg,#3a3a43,#2c2c33);box-shadow:0 3px 0 #0b0b0e;border-radius:10px 10px 16px 16px}
+  background:linear-gradient(180deg,#3c3c45,#2c2c33);box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #0b0b0e,0 8px 16px #00000050;border-radius:10px 10px 16px 16px}
 #bL{border-radius:16px 10px 10px 16px}#bR{border-radius:10px 16px 16px 10px}
 body.gba .sh{display:flex}
 .sh.down{transform:translateY(2px);box-shadow:0 1px 0 #0b0b0e;filter:brightness(1.3)}
@@ -189,6 +193,16 @@ input[type=file]{display:none}
 'use strict';
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
+// The core writes into a native-size frame; we scale it up by a whole number with
+// nearest-neighbour, and only the final step to the display size is smoothed
+// ("sharp bilinear"). Every game pixel comes out the same size and stays crisp.
+const fr = document.createElement('canvas'), fx = fr.getContext('2d');
+fr.width = 160; fr.height = 144;
+function blit() {
+  if (imgData) fx.putImageData(imgData, 0, 0);
+  cx.imageSmoothingEnabled = false;
+  cx.drawImage(fr, 0, 0, cv.width, cv.height);
+}
 let gb = null, romId = null, romName = '', paused = false, ffMul = 1, imgData = null;
 
 /* ---------- storage (IndexedDB with in-memory fallback) ---------- */
@@ -318,6 +332,18 @@ class GBAAdapter {
 const isGbaRom = (u8, name) => /\.gba$/i.test(name || '') || (u8.length >= 0xC0 && u8[0xB2] === 0x96 && u8[3] === 0xEA);
 let SW = 160, SH = 144;
 
+/* ---------- display titles ---------- */
+// "Pokemon - Emerald Version (USA, Europe) [!]" -> "Pokémon Emerald"
+function prettyTitle(n) {
+  let t = String(n || '').replace(/_/g, ' ');
+  t = t.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '');            // (USA, Europe) [!] (Rev 1)
+  t = t.replace(/\bPokemon\b/g, 'Pokémon').replace(/\bPOKEMON\b/g, 'POKéMON');
+  t = t.replace(/^(Pokémon) - (\w+) Version$/i, '$1 $2');         // Pokémon - Emerald Version
+  t = t.replace(/^(.+?),\s*The(\s|$)/, 'The $1$2');                // Legend of Zelda, The
+  t = t.replace(/\s+-\s+/, ': ');                                  // Zelda - The Minish Cap
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  return t || String(n || '');
+}
 /* ---------- rom loading ---------- */
 function hash(u8) {
   let h = 0x811c9dc5 ^ u8.length;
@@ -426,12 +452,13 @@ async function startGame(id, u8, name, gba) {
   await DB.set('library', [ent, ...lib.filter(g => g.id !== id)].slice(0, 40));
   pref.set('lastRom', id);
   // swap in atomically
-  SW = core.w; SH = core.h; cv.width = SW; cv.height = SH;
+  SW = core.w; SH = core.h; fr.width = SW; fr.height = SH;
   imgData = core.isGba ? core.imgData : new ImageData(new Uint8ClampedArray(core.fb.buffer), 160, 144);
   gb = core; romId = id; romName = title; applyPal();
-  document.body.classList.toggle('gba', !!gb.isGba); layout();
+  document.body.classList.toggle('gba', !!gb.isGba);
+  document.body.classList.toggle('dmg', !gb.isGba && !gb.cgb); layout();
   $('empty').classList.add('hide'); $('screen').classList.add('on');
-  $('gtitle').textContent = romName;
+  $('gtitle').textContent = prettyTitle(romName);
   $('lbl').textContent = gb.isGba ? 'GAME BOY · ADVANCE' : gb.cgb ? 'GAME BOY · COLOR' : 'DOT MATRIX · STEREO';
   acc = 0; last = performance.now();
   paused = false; closeMenu(); keepAwake(); renderMenu();
@@ -454,7 +481,7 @@ function loop(now) {
     acc -= FRAME_MS; ran++;
   }
   if (acc > FRAME_MS * 3) acc = 0;
-  if (ran && imgData) cx.putImageData(imgData, 0, 0);
+  if (ran && imgData) blit();
 }
 requestAnimationFrame(loop);
 setInterval(() => { if (gb && gb.ramDirty) persistSave(); }, 2000);
@@ -589,7 +616,7 @@ async function renderMenu() {
   for (const g of lib) {
     const row = document.createElement('div'); row.className = 'game';
     row.innerHTML = `<div class="cart ${g.cgb || g.gba ? 'c' : ''}">${g.gba ? 'GBA' : g.cgb ? 'GBC' : 'GB'}</div><div class="meta"><b></b><span>${g.id === romId ? 'Playing' : ago(g.last)}</span></div><button class="x" aria-label="Remove">×</button>`;
-    row.querySelector('b').textContent = g.name;
+    row.querySelector('b').textContent = prettyTitle(g.name);
     row.addEventListener('click', async (e) => {
       if (e.target.classList.contains('x')) {
         const x = e.target;
@@ -620,7 +647,7 @@ async function renderMenu() {
     col.querySelector('[data-a=load]').onclick = async () => {
       if (!gb) return;
       const st = await DB.get(`st:${romId}:${s}`); if (!st) return toast('Slot is empty');
-      try { gb.loadState(st); cx.putImageData(imgData, 0, 0); toast(`Loaded slot ${s}`); closeMenu(); } catch (e) { toast(e.message); }
+      try { gb.loadState(st); blit(); toast(`Loaded slot ${s}`); closeMenu(); } catch (e) { toast(e.message); }
     };
     S.appendChild(col);
   }
@@ -693,6 +720,13 @@ function hingeY(H) {
   } catch (e) {}
   return null;
 }
+function sizeLcd(lw, lh) {
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.ceil(lw * dpr / SW));      // smallest whole multiple at or above the display size
+  if (cv.width !== SW * k || cv.height !== SH * k) { cv.width = SW * k; cv.height = SH * k; }
+  $('grid').style.backgroundSize = (lw / SW) + 'px ' + (lh / SH) + 'px';
+  blit();
+}
 function layout() {
   const W = innerWidth, H = innerHeight;
   const pr = $('probe').getBoundingClientRect();
@@ -704,7 +738,7 @@ function layout() {
     // Tall: folded outer screen, or inner screen rotated upright (SP style, split at the hinge)
     const seg = hingeY(H);
     const big = W >= 560;
-    const split = seg ? seg.y : Math.round(big ? H * 0.5 : st + (H - st - sb) * 0.56);
+    let split = seg ? seg.y : Math.round(big ? H * 0.5 : st + (H - st - sb) * 0.56);
     const gap = seg ? seg.gap : 0;
     document.body.classList.toggle('split', big || !!seg);
     place('bar', sl, st, W - sl - sr, 40);
@@ -715,28 +749,32 @@ function layout() {
     const sc = Math.min(availW / SW, availH / SH);
     const lw = Math.floor(SW * sc), lh = Math.floor(SH * sc);
     const sw = lw + pad * 2 + 26, sh = lh + pad * 2 + lblH;
-    const sx = Math.round((W - sw) / 2), sy = Math.round(top + (bottom - top - sh) / 2);
+    const free = !seg && !big;                       // no hardware fold: tuck the screen up and give the room to the controls
+    const sx = Math.round((W - sw) / 2), sy = free ? top + 6 : Math.round(top + (bottom - top - sh) / 2);
+    if (free) split = Math.min(split, sy + sh + 14);
     place('screen', sx, sy, sw, sh);
-    place('lcd', 26 + pad - 13, pad, lw, lh); $('lcd').style.left = (13 + pad) + 'px';
+    place('lcd', 13 + pad, pad, lw, lh);
     $('lbl').style.top = (pad + lh + 3) + 'px';
+    sizeLcd(lw, lh);
     place('hinge', 0, split + gap / 2, W, 1);
     // controls in the bottom half
     const y0 = split + gap + (big ? 10 : 4), y1 = H - sb - 6, ch = y1 - y0, cw = W - sl - sr;
-    const isA = gb && gb.isGba;
-    const D = Math.min(cw * 0.4, ch * (isA ? 0.54 : 0.62), 210);
-    const cy = y0 + ch * (isA ? 0.5 : 0.42);
-    { const w = Math.min(cw * 0.26, 118), h = 36; place('bL', sl + 14, y0 + 2, w, h); place('bR', W - sr - 14 - w, y0 + 2, w, h); }
+    const isA = document.body.classList.contains('gba');
+    const shH = isA ? 36 : 0, cTop = y0 + (isA ? shH + 14 : 0), cH = y1 - cTop;
+    const D = Math.min(cw * 0.42, cH * 0.64, 220);
+    const cy = cTop + cH * 0.44;
+    { const w = Math.min(cw * 0.26, 118); place('bL', sl + 14, y0 + 2, w, shH); place('bR', W - sr - 14 - w, y0 + 2, w, shH); }
     const dx = sl + cw * 0.25;
     place('dpad', dx - D / 2, cy - D / 2, D, D);
-    const Bd = Math.min(D * 0.44, 86);
+    const Bd = Math.min(D * 0.44, 92);
     const ax = sl + cw * 0.82, bx = ax - Bd * 1.3;
     place('bA', ax - Bd / 2, cy - Bd * 0.38 - Bd / 2, Bd, Bd);
     place('bB', bx - Bd / 2, cy + Bd * 0.38 - Bd / 2, Bd, Bd);
     place('lA', ax - 5, cy - Bd * 0.38 + Bd / 2 + 6, 20); place('lB', bx - 5, cy + Bd * 0.38 + Bd / 2 + 6, 20);
-    const pw = Math.min(D * 0.36, 66), ph = Math.max(14, pw * 0.24), py = Math.min(y0 + ch * 0.86, y1 - ph - 18);
+    const pw = Math.min(D * 0.36, 66), ph = Math.max(14, pw * 0.24), py = Math.min(cTop + cH * 0.86, y1 - ph - 18);
     place('bSel', W / 2 - pw * 1.25, py, pw, ph); place('bSta', W / 2 + pw * 0.25, py, pw, ph);
     place('lSel', W / 2 - pw * 1.25 - 6, py + ph + 4, pw + 12); place('lSta', W / 2 + pw * 0.25 - 6, py + ph + 4, pw + 12);
-    place('ff', W / 2 - 34, Math.max(y0 + 4, cy - D / 2 - 6), 68, 30);
+    place('ff', W / 2 - 34, isA ? y0 + 2 + (shH - 30) / 2 : Math.max(y0 + 4, cy - D / 2 - 6), 68, 30);
   } else {
     // Wide: Duo open in landscape — GBA-style, screen centred, controls on both wings
     document.body.classList.remove('split');
@@ -751,6 +789,7 @@ function layout() {
     place('screen', sx, sy, sw, sh);
     place('lcd', 13 + pad, pad, lw, lh);
     $('lbl').style.top = (pad + lh + 3) + 'px';
+    sizeLcd(lw, lh);
     const wingL = sx - sl, wingR = W - sr - (sx + sw);
     place('bar', sl, st, Math.max(140, wingL), 40);
     $('menuBtn').style.cssText = '';
@@ -795,7 +834,7 @@ layout();
     const g = lib.find(x => x.id === lastId);
     const rom = g && await DB.get('rom:' + lastId);
     if (rom) {
-      $('empty').querySelector('h2').textContent = g.name;
+      $('empty').querySelector('h2').textContent = prettyTitle(g.name);
       $('empty').querySelector('p').textContent = 'Pick up where you left off';
       const b = $('loadBtn'); b.textContent = 'Continue';
       b.onclick = (e) => { e.stopImmediatePropagation(); initAudio(); startGame(lastId, rom, g.name, g.gba); };
