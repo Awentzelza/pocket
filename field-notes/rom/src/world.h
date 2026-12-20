@@ -1,0 +1,20 @@
+#pragma once
+typedef struct { u8 x, y, rock; } Burrow;
+typedef struct { s16 x, y; u8 og; } Obj;
+extern u8 map[];
+extern Burrow burrows[16]; extern int nBurrows;
+extern Obj objs[12]; extern int nObjs;
+extern int spawnX, spawnY, curRegion, camX, camY;
+extern u16 palBase[512], palOut[512];
+int at(int x, int y);
+void gen_region(int r);
+void load_tileset(int r);
+void draw_world(int force);
+void scroll_world(void);
+void apply_tint(int minutes, int dark);
+void flush_palette(void);
+int passableT(int t);
+int isWater(int t);
+int habitat_ok(int s, int tx, int ty);
+int can_walk(int s, int tx, int ty);
+int near_cliff(int tx, int ty);
