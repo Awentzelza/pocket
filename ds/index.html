@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pocket DS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>Pocket DS</title>
+<style>
+:root { --sh: #17171c; --key: #2a2a31; --keyhi: #3a3a43; --ink: #c9c9d2; --dim: #7c7c88; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html, body { margin: 0; height: 100%; background: var(--sh); color: var(--ink); font: 15px -apple-system, system-ui, sans-serif; overflow: hidden; touch-action: none; overscroll-behavior: none; }
+#vhp { position: fixed; top: 0; height: 100vh; width: 0; visibility: hidden; }
+/* the core paints both DS screens into one canvas, top over bottom, with a gap that spans the crease */
+#canvas { position: absolute; display: block; background: #000; image-rendering: pixelated; touch-action: none; }
+.lcd { position: absolute; border-radius: 6px; box-shadow: 0 0 0 4px #0c0c0f, 0 0 0 5px #2c2c33; pointer-events: none; }
+#gapM { position: absolute; background: var(--sh); pointer-events: none; }
+#crease { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.05); pointer-events: none; }
+.k { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--key); color: var(--dim);
+  font-weight: 600; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 #0b0b0e; touch-action: none; transition: transform .05s, background .05s; }
+.k.on { background: var(--keyhi); transform: translateY(1px) scale(.96); color: var(--ink); }
+.round { border-radius: 50%; font-size: 15px; }
+.pill { border-radius: 999px; font-size: 10px; height: 22px; }
+.sh { border-radius: 10px; font-size: 12px; }
+#dpad { position: absolute; touch-action: none; }
+#dpad i { position: absolute; background: var(--key); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 #0b0b0e; }
+#dpad i.on { background: var(--keyhi); }
+#start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: var(--sh); z-index: 5; }
+#start h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+#start p { margin: 0; color: var(--dim); max-width: 340px; line-height: 1.4; }
+button.big { font: inherit; font-weight: 600; color: #111; background: #d9d9e2; border: 0; border-radius: 12px; padding: 12px 22px; }
+button.ghost { font: inherit; color: var(--ink); background: none; border: 1px solid #3a3a43; border-radius: 12px; padding: 10px 18px; }
+#perf { position: absolute; font: 11px ui-monospace, Menlo, monospace; color: #8f8; background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 6px; pointer-events: none; z-index: 4; display: none; }
+#msg { color: var(--dim); font-size: 13px; min-height: 1.2em; }
+a { color: var(--dim); }
+#sheet { position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+#sheet[hidden] { display: none; }
+.card { width: min(340px, 86vw); background: #222229; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.row { font: inherit; text-align: left; color: var(--ink); background: #2b2b33; border: 0; border-radius: 10px; padding: 13px 14px; text-decoration: none; }
+.card .big { margin-top: 4px; }
+.fine { font-size: 12px; color: var(--dim); margin: 6px 4px 2px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="vhp"></div>
+<canvas id="canvas" tabindex="-1"></canvas>
+<div class="lcd" id="lcdT"></div><div class="lcd" id="lcdB"></div>
+<div id="gapM"></div><div id="crease"></div>
+<div id="pad">
+  <div id="dpad"><i data-k="4"></i><i data-k="5"></i><i data-k="6"></i><i data-k="7"></i></div>
+  <div class="k round" data-k="9">X</div><div class="k round" data-k="1">Y</div><div class="k round" data-k="8">A</div><div class="k round" data-k="0">B</div>
+  <div class="k sh" data-k="10">L</div><div class="k sh" data-k="11">R</div>
+  <div class="k pill" data-k="2">SELECT</div><div class="k pill" data-k="3">START</div>
+  <div class="k pill" id="menuBtn">MENU</div>
+</div>
+<div id="perf"></div>
+<div id="sheet" hidden>
+  <div class="card">
+    <button class="row" id="mFps">Show frame rate</button>
+    <button class="row" id="mGame">Change game</button>
+    <a class="row" href="../">Back to Pocket</a>
+    <button class="big" id="mDone">Done</button>
+    <p class="fine">DS core: DeSmuME (GPL-2.0) via RetroArch and EmulatorJS. Your game saves itself as you play.</p>
+  </div>
+</div>
+<div id="start">
+  <h1>Pocket DS</h1>
+  <p>Nintendo DS for the Duo, folded: the top screen above the crease, the touch screen below. Pick a .nds you own.</p>
+  <button class="big" id="pick">Choose game</button>
+  <button class="ghost" id="resume" hidden></button>
+  <div id="msg"></div>
+  <p style="font-size:12px">Runs the DeSmuME core (GPL) via RetroArch. <a href="../">Back to Pocket</a></p>
+</div>
+<input type="file" id="file" accept=".nds,.zip,application/octet-stream" hidden>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CORE = new URLSearchParams(location.search).get('core') || 'desmume2015';
+const params = new URLSearchParams(location.search);
+let Module = null, input = null, running = false, gameName = '';
+
+/* ---------- storage: the last game, so a home-screen launch can resume it ---------- */
+const idb = new Promise((res, rej) => { const r = indexedDB.open('pocket-ds', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const kv = (mode, fn) => idb.then(db => new Promise((res, rej) => { const t = db.transaction('kv', mode); const q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+const kvGet = k => kv('readonly', s => s.get(k)), kvPut = (k, v) => kv('readwrite', s => s.put(v, k));
+
+/* ---------- geometry ---------- */
+function insets() {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right)';
+  document.body.appendChild(d); const r = d.getBoundingClientRect(); d.remove();
+  return { t: r.top, b: innerHeight - r.bottom, l: r.left, r: innerWidth - r.right };
+}
+const isApp = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+let geo = null, bootGap = null;
+function layout() {
+  const W = innerWidth, H = innerHeight, si = insets();
+  // home-screen app on the Duo: the page is shorter than the panel by the status bar,
+  // and the crease is the middle of the panel, not of the page (see Pocket's ui.html)
+  let shortBy = 0;
+  if (isApp() && si.t > 0) {
+    const vh = $('vhp').getBoundingClientRect().height, a = screen.width || 0, b = screen.height || 0, scr = W > H ? Math.min(a, b) : Math.max(a, b);
+    for (const c of [scr, vh]) if (c > H + 2 && Math.abs(c - H - si.t) <= 6) { shortBy = Math.round(c - H); break; }
+  }
+  const portrait = H > W;
+  const r = (H + shortBy) / W, duo = portrait && r > 1.25 && r < 1.65 && W >= 470;
+  const top = si.t, bot = H - si.b, L = si.l, R = W - si.r, cw = R - L, mx = L + cw / 2;
+  let cy, sw, gapPx;
+  if (duo) {
+    cy = Math.round((H + shortBy) / 2) + (+params.get('nudge') || 0);
+    // top screen: as big as fits above the crease; bottom screen the same size so one canvas holds both
+    const above = cy - top - 14, below = bot - cy;
+    // leave room beside the touch screen for the d-pad and the face buttons
+    sw = Math.min(cw - 2 * Math.max(124, cw * 0.19), above / 0.75, (below - 40) / 0.75);
+    gapPx = 2 * 14;
+  } else if (!portrait) {
+    // landscape: both screens stacked in the middle, controls in the wings
+    const g = bootGap != null ? bootGap : 6;
+    sw = Math.min((bot - top - 12) / (1.5 + g / 256), cw - 2 * 150); gapPx = g * sw / 256;
+    cy = (top + bot) / 2;
+  } else {
+    // ordinary phone: stack the two screens with a small gap, controls underneath
+    sw = Math.min(cw - 16, (bot - top - 230) / 1.5); gapPx = 10;
+    cy = top + 10 + sw * 0.75 + gapPx / 2;
+  }
+  sw = Math.floor(sw / 4) * 4; const sh = sw * 0.75;
+  // the gap is part of the core's frame, in DS pixels (0-100), so the canvas stays one exact rectangle
+  // the core takes the gap once, at boot; after that the layout keeps it
+  const gapDs = bootGap != null ? bootGap : Math.max(0, Math.min(100, Math.round(gapPx * 256 / sw))); gapPx = gapDs * sw / 256;
+  const ch = sh * 2 + gapPx, x0 = Math.round(mx - sw / 2), y0 = Math.round(cy - gapPx / 2 - sh);
+  const cv = $('canvas'); Object.assign(cv.style, { left: x0 + 'px', top: y0 + 'px', width: sw + 'px', height: ch + 'px' });
+  Object.assign($('lcdT').style, { left: x0 + 'px', top: y0 + 'px', width: sw + 'px', height: sh + 'px' });
+  Object.assign($('lcdB').style, { left: x0 + 'px', top: (y0 + sh + gapPx) + 'px', width: sw + 'px', height: sh + 'px' });
+  put($('gapM'), x0 - 6, y0 + sh, sw + 12, gapPx);
+  $('crease').style.top = Math.round(cy) + 'px'; $('crease').style.display = duo ? '' : 'none';
+  geo = { W, H, duo, gapDs, sw, sh, x0, y0, bTop: y0 + sh + gapPx, bBot: y0 + ch, top, bot, L, R };
+  placePad();
+}
+function put(el, x, y, w, h) { Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(w) + 'px', height: Math.round(h) + 'px' }); }
+function placePad() {
+  const g = geo, keys = {}; document.querySelectorAll('#pad [data-k]').forEach(e => keys[e.dataset.k] = e);
+  const sideW = Math.max(0, (g.R - g.L - g.sw) / 2);  // room beside the touch screen
+  const restY = g.bBot + 8, restH = g.bot - restY;      // room under it
+  let D, B, dc, bc;
+  if (sideW >= 112) {   // controls flank the touch screen (Duo folded)
+    D = Math.min(sideW - 18, 150); B = Math.min(D * 0.36, 50);
+    const my = g.bTop + g.sh * 0.55;
+    dc = [g.L + sideW / 2, my]; bc = [g.R - sideW / 2, my];
+    const lw = Math.min(sideW - 16, 120);
+    put(keys[10], g.L + sideW / 2 - lw / 2, g.bTop, lw, 34); put(keys[11], g.R - sideW / 2 - lw / 2, g.bTop, lw, 34);
+  } else {              // controls under the screens
+    D = Math.min(restH * 0.62, (g.R - g.L) * 0.34, 150); B = D * 0.36;
+    const my = restY + 42 + D / 2;
+    dc = [g.L + 18 + D / 2, my]; bc = [g.R - 18 - D / 2, my];
+    put(keys[10], g.L + 12, restY, 90, 30); put(keys[11], g.R - 102, restY, 90, 30);
+  }
+  // d-pad: a plus sign
+  const dp = $('dpad'), t = D / 3; put(dp, dc[0] - D / 2, dc[1] - D / 2, D, D);
+  const arms = dp.children; // up down left right
+  put(arms[0], t, 0, t, t + 2); put(arms[1], t, 2 * t - 2, t, t + 2); put(arms[2], 0, t, t + 2, t); put(arms[3], 2 * t - 2, t, t + 2, t);
+  dp.dataset.c = '';
+  // face buttons in a diamond
+  const o = D / 2 - B / 2;
+  put(keys[9], bc[0] - B / 2, bc[1] - o - B / 2, B, B); put(keys[0], bc[0] - B / 2, bc[1] + o - B / 2, B, B);
+  put(keys[1], bc[0] - o - B / 2, bc[1] - B / 2, B, B); put(keys[8], bc[0] + o - B / 2, bc[1] - B / 2, B, B);
+  const py = Math.min(g.bot - 30, Math.max(dc[1] + D / 2, bc[1] + D / 2) + 14);
+  const mxc = (g.L + g.R) / 2;
+  if (sideW >= 112) {
+    put(keys[2], g.L + sideW / 2 - 34, g.bBot - 22, 68, 22); put(keys[3], g.R - sideW / 2 - 34, g.bBot - 22, 68, 22);
+    put($('menuBtn'), g.L + sideW / 2 - 34, g.bTop + 44, 68, 22);
+  } else {
+    put(keys[2], mxc - 74, py, 68, 22); put(keys[3], mxc + 6, py, 68, 22); put($('menuBtn'), mxc - 34, restY + 4, 68, 22);
+  }
+  $('perf').style.left = (g.L + 8) + 'px'; $('perf').style.top = (g.top + 6) + 'px';
+}
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 300));
+
+/* ---------- buttons: libretro joypad ids, pressed by any finger, slide between keys ---------- */
+const held = new Map();   // pointerId -> Set of ids
+const count = new Array(16).fill(0);
+function setKey(id, on) {
+  const was = count[id] > 0; count[id] = Math.max(0, count[id] + (on ? 1 : -1)); const now = count[id] > 0;
+  if (was !== now) { if (input) input(0, id, now ? 1 : 0); document.querySelectorAll(`[data-k="${id}"]`).forEach(e => e.classList.toggle('on', now)); }
+}
+function keysAt(x, y) {
+  const out = new Set(), dp = $('dpad').getBoundingClientRect();
+  const dx = x - (dp.left + dp.width / 2), dy = y - (dp.top + dp.height / 2), rr = dp.width / 2;
+  if (Math.hypot(dx, dy) < rr * 1.25 && Math.hypot(dx, dy) > rr * 0.14) {
+    const a = Math.atan2(dy, dx) * 180 / Math.PI; // 8 wedges, diagonals press two
+    if (a > -157.5 && a < -22.5) out.add(4); if (a > 22.5 && a < 157.5) out.add(5);
+    if (a > 112.5 || a < -112.5) out.add(6); if (a > -67.5 && a < 67.5) out.add(7);
+    return out;
+  }
+  for (const e of document.querySelectorAll('#pad .k[data-k]')) {
+    const r = e.getBoundingClientRect(), pad = 8;
+    if (x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) { out.add(+e.dataset.k); break; }
+  }
+  return out;
+}
+function track(e) {
+  const prev = held.get(e.pointerId) || new Set(), next = e.type === 'pointerup' || e.type === 'pointercancel' ? new Set() : keysAt(e.clientX, e.clientY);
+  for (const k of prev) if (!next.has(k)) setKey(k, false);
+  for (const k of next) if (!prev.has(k)) setKey(k, true);
+  if (next.size) held.set(e.pointerId, next); else held.delete(e.pointerId);
+}
+const pad = $('pad');
+document.addEventListener('pointerdown', e => { if (e.target.closest('#pad') && e.target.id !== 'menuBtn') { e.preventDefault(); track(e); } }, { passive: false });
+document.addEventListener('pointermove', e => { if (held.has(e.pointerId)) track(e); });
+document.addEventListener('pointerup', e => { if (held.has(e.pointerId)) track(e); });
+document.addEventListener('pointercancel', e => { if (held.has(e.pointerId)) track(e); });
+// keyboard for testing on a computer
+const KB = { ArrowUp: 4, ArrowDown: 5, ArrowLeft: 6, ArrowRight: 7, x: 8, z: 0, s: 9, a: 1, q: 10, w: 11, Enter: 3, Shift: 2 };
+addEventListener('keydown', e => { const k = KB[e.key]; if (k != null && !e.repeat) { setKey(k, true); e.preventDefault(); } });
+addEventListener('keyup', e => { const k = KB[e.key]; if (k != null) { setKey(k, false); e.preventDefault(); } });
+
+/* ---------- touch screen: RetroArch reads the canvas's touch/mouse events itself ---------- */
+// iOS sends no mouse events while a finger moves, so hand the core mouse events built from the touch.
+const cv = $('canvas');
+function mouse(type, t) { cv.dispatchEvent(new MouseEvent(type, { clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, button: 0, buttons: type === 'mouseup' ? 0 : 1, bubbles: true, cancelable: true })); }
+let stylus = null;
+cv.addEventListener('touchstart', e => { e.preventDefault(); if (stylus == null) { const t = e.changedTouches[0]; stylus = t.identifier; mouse('mousemove', t); mouse('mousedown', t); } }, { passive: false });
+cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === stylus) mouse('mousemove', t); }, { passive: false });
+const lift = e => { for (const t of e.changedTouches) if (t.identifier === stylus) { mouse('mouseup', t); stylus = null; } };
+cv.addEventListener('touchend', lift); cv.addEventListener('touchcancel', lift);
+
+/* ---------- sound: wake any audio context on each touch (iOS starts them suspended) ---------- */
+const ctxs = [];
+for (const name of ['AudioContext', 'webkitAudioContext']) {
+  const C = window[name]; if (!C) continue;
+  window[name] = new Proxy(C, { construct(T, a) { const c = new T(...a); ctxs.push(c); return c; } });
+}
+const wake = () => ctxs.forEach(c => { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
+addEventListener('pointerdown', wake, true); addEventListener('touchend', wake, true);
+
+/* ---------- boot ---------- */
+const msg = s => { $('msg').textContent = s; };
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
+async function boot(name, bytes) {
+  $('start').querySelectorAll('button').forEach(b => b.disabled = true);
+  layout();
+  msg('Loading the DS core…');
+  await loadScript(CORE + '_libretro.js');
+  const wasmUrl = new URL(CORE + '_libretro.wasm', location.href).href;
+  Module = await window.EJS_Runtime({
+    noInitialRun: true, arguments: [], preRun: [], postRun: [], canvas: cv, parent: document.body, callbacks: {},
+    print: t => params.has('debug') && console.log(t), printErr: t => params.has('debug') && console.log(t),
+    locateFile: f => f.endsWith('.wasm') ? wasmUrl : f,
+    getSavExt: () => '.dsv',
+  });
+  const FS = Module.FS, mk = p => { try { FS.mkdir(p); } catch (e) {} };
+  const write = (path, data) => { let cur = ''; for (const part of path.split('/').slice(1, -1)) { cur += '/' + part; mk(cur); } FS.writeFile(path, data); };
+  // saves live in IndexedDB through the core's own file system, under /data/saves
+  mk('/data'); mk('/data/saves'); FS.mount(FS.filesystems.IDBFS, {}, '/data/saves');
+  await new Promise(r => FS.syncfs(true, r));
+  write('/home/web_user/.config/retroarch/retroarch.cfg', [
+    'savefile_directory = "/data/saves"', 'savestate_directory = "/data/saves"', 'autosave_interval = 10', 'block_sram_overwrite = false',
+    'audio_latency = 96', 'video_vsync = true', 'video_smooth = false', 'video_font_enable = false',
+    'input_menu_toggle = "nul"', 'input_exit_emulator = "nul"', 'fastforward_ratio = 3.0', 'video_aspect_ratio_auto = true',
+    'notification_show_autoconfig = false', 'notification_show_config_override_load = false', 'notification_show_remap_load = false',
+  ].join('\n') + '\n');
+  bootGap = geo.gapDs;
+  const opts = {
+    desmume_screens_layout: 'top/bottom', desmume_screens_gap: String(geo.gapDs), desmume_pointer_type: 'touch',
+    desmume_pointer_mouse: 'enabled', desmume_pointer_colour: 'none', desmume_frameskip: params.get('skip') || '0',
+    desmume_internal_resolution: '256x192', desmume_cpu_mode: 'interpreter', desmume_firmware_language: 'English',
+  };
+  const optText = Object.entries(opts).map(([k, v]) => `${k} = "${v}"`).join('\n') + '\n';
+  Module.callbacks.setupCoreSettingFile = path => write(path, optText);
+  const safe = name.replace(/[^\w .()-]/g, '_');
+  write('/' + safe, bytes);
+  input = Module.cwrap('simulate_input', 'null', ['number', 'number', 'number']);
+  const saveFiles = Module.cwrap('cmd_savefiles', '', []), frames = Module.cwrap('get_current_frame_count', 'number', []);
+  const persist = () => { try { saveFiles(); } catch (e) {} setTimeout(() => FS.syncfs(false, () => {}), 300); };
+  setInterval(persist, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+  addEventListener('pagehide', persist);
+  $('start').style.display = 'none';
+  try { Module.callMain(['/' + safe]); } catch (e) { if (e !== 'unwind' && !(e && e.name === 'ExitStatus')) console.log('callMain threw', e, e && e.stack); }
+  running = true;
+  // frame-rate readout (?perf or tap MENU twice)
+  let last = performance.now(), lastF = 0;
+  setInterval(() => { const n = performance.now(), f = frames(); $('perf').textContent = Math.round((f - lastF) * 1000 / (n - last)) + ' fps'; last = n; lastF = f; }, 1000);
+  let fpsOn = false; try { fpsOn = !!localStorage.getItem('pocketds.fps'); } catch (e) {}
+  if (params.has('perf') || fpsOn) $('perf').style.display = 'block';
+  const toggleLoop = Module.cwrap('toggleMainLoop', 'null', ['number']);
+  window.pocketDS = { Module, frames, input, persist, pause: on => toggleLoop(on ? 0 : 1) };
+}
+$('pick').addEventListener('click', () => { $('file').value = ''; $('file').click(); });
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  let bytes = new Uint8Array(await f.arrayBuffer()), name = f.name;
+  if (name.toLowerCase().endsWith('.zip')) { try { ({ name, bytes } = await unzipNds(bytes)); } catch (err) { msg(err.message); return; } }
+  try { await kvPut('last', { name, bytes, t: Date.now() }); } catch (err) {}
+  boot(name, bytes).catch(err => msg('Could not start: ' + err.message));
+});
+$('resume').addEventListener('click', async () => { const g = await kvGet('last'); if (g) boot(g.name, g.bytes).catch(err => msg('Could not start: ' + err.message)); });
+kvGet('last').then(g => { if (g && !params.has('pick')) { $('resume').hidden = false; $('resume').textContent = 'Play ' + g.name.replace(/\.nds$/i, '').replace(/\s*\(.*$/, ''); } }).catch(() => {});
+/* ---------- menu: the game keeps running behind it only if the core is paused ---------- */
+let pausedByMenu = false;
+const fpsLabel = () => { $('mFps').textContent = ($('perf').style.display === 'block' ? 'Hide' : 'Show') + ' frame rate'; };
+function openSheet() { if (window.pocketDS) { try { pocketDS.persist(); pocketDS.pause(true); pausedByMenu = true; } catch (e) {} } fpsLabel(); $('sheet').hidden = false; }
+function closeSheet() { $('sheet').hidden = true; if (pausedByMenu) { pocketDS.pause(false); pausedByMenu = false; } }
+$('menuBtn').addEventListener('click', openSheet);
+$('mDone').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('mFps').addEventListener('click', () => { const p = $('perf'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; try { localStorage.setItem('pocketds.fps', p.style.display === 'block' ? '1' : ''); } catch (e) {} fpsLabel(); });
+// changing game restarts the page; the new pick is remembered, the current save has just been written
+$('mGame').addEventListener('click', () => { if (window.pocketDS) pocketDS.persist(); setTimeout(() => { location.href = location.pathname + '?pick'; }, 600); });
+
+/* a .zip holding one .nds: stored or deflated, read with the browser's own inflater */
+async function unzipNds(z) {
+  const dv = new DataView(z.buffer, z.byteOffset, z.byteLength);
+  let eocd = -1; for (let i = z.length - 22; i >= Math.max(0, z.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('That zip could not be read.');
+  let p = dv.getUint32(eocd + 16, true); const n = dv.getUint16(eocd + 10, true);
+  for (let i = 0; i < n; i++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(z.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!/\.nds$/i.test(name)) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = z.subarray(start, start + csize);
+    if (method === 0) return { name: name.split('/').pop(), bytes: data.slice() };
+    if (method !== 8 || !window.DecompressionStream) throw new Error('Unzip the game first, then choose the .nds.');
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return { name: name.split('/').pop(), bytes: new Uint8Array(out) };
+  }
+  throw new Error('No .nds file in that zip.');
+}
+layout();
+</script>
+</body>
+</html>
