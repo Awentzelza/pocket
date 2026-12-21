@@ -11,64 +11,95 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <title>Pocket DS</title>
 <style>
-:root { --sh: #17171c; --key: #2a2a31; --keyhi: #3a3a43; --ink: #c9c9d2; --dim: #7c7c88; }
+:root { --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom); --safe-l: env(safe-area-inset-left); --safe-r: env(safe-area-inset-right); --sh: #17171c; --ink: #c9c9d2; --dim: #7c7c88; --mute: #8b8a92; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html, body { margin: 0; height: 100%; background: var(--sh); color: var(--ink); font: 15px -apple-system, system-ui, sans-serif; overflow: hidden; touch-action: none; overscroll-behavior: none; }
 #vhp { position: fixed; top: 0; height: 100vh; width: 0; visibility: hidden; }
-/* the core paints both DS screens into one canvas, top over bottom, with a gap that spans the crease */
-#canvas { position: absolute; display: block; background: #000; image-rendering: pixelated; touch-action: none; }
-.lcd { position: absolute; border-radius: 6px; box-shadow: 0 0 0 4px #0c0c0f, 0 0 0 5px #2c2c33; pointer-events: none; }
-#gapM { position: absolute; background: var(--sh); pointer-events: none; }
-#crease { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,.05); pointer-events: none; }
-.k { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--key); color: var(--dim);
-  font-weight: 600; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 #0b0b0e; touch-action: none; transition: transform .05s, background .05s; }
-.k.on { background: var(--keyhi); transform: translateY(1px) scale(.96); color: var(--ink); }
-.round { border-radius: 50%; font-size: 15px; }
-.pill { border-radius: 999px; font-size: 10px; height: 22px; }
-.sh { border-radius: 10px; font-size: 12px; }
-#dpad { position: absolute; touch-action: none; }
-#dpad i { position: absolute; background: var(--key); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 #0b0b0e; }
-#dpad i.on { background: var(--keyhi); }
+/* screens: the core draws both DS screens into #canvas; the bottom window shows its lower half
+   (touch goes straight to it), and #top is a copy of its upper half, so each can have its own size */
+.scr { position: absolute; overflow: hidden; background: #000; border-radius: 5px;
+  box-shadow: 0 0 0 3px #0c0c0f, 0 0 0 4px #2b2b32, 0 10px 26px #00000070; }
+#bwin canvas#canvas { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; touch-action: none; }
+#top canvas { display: block; width: 100%; height: 100%; }
+#crease { position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #ffffff12 20%, #ffffff12 80%, transparent); pointer-events: none; }
+/* controls, in Pocket's Midnight finish */
+#pad > * { position: absolute; touch-action: none; }
+#dpad { filter: drop-shadow(0 4px 0 #0b0b0e) drop-shadow(0 10px 12px #00000060); }
+#dpad .arm { position: absolute; background: linear-gradient(180deg, #383841, #2a2a31); box-shadow: inset 0 1px 0 #ffffff12; }
+#dpad .h { left: 0; right: 0; top: 33.5%; bottom: 33.5%; border-radius: 9px; }
+#dpad .v { top: 0; bottom: 0; left: 33.5%; right: 33.5%; border-radius: 9px; background: linear-gradient(180deg, #383841, #2b2b32); }
+#dpad .hub { position: absolute; left: 40%; top: 40%; width: 20%; height: 20%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #24242a, #2f2f37 70%); box-shadow: inset 0 1px 2px #00000080; }
+#dpad .tri { position: absolute; width: 0; height: 0; border: 6px solid transparent; opacity: .35; }
+#dpad .tu { left: 50%; top: 10%; margin-left: -6px; border-bottom-color: #fff; border-top: 0; }
+#dpad .td { left: 50%; bottom: 10%; margin-left: -6px; border-top-color: #fff; border-bottom: 0; }
+#dpad .tl { top: 50%; left: 10%; margin-top: -6px; border-right-color: #fff; border-left: 0; }
+#dpad .tr { top: 50%; right: 10%; margin-top: -6px; border-left-color: #fff; border-right: 0; }
+#dpad.k4 .tu, #dpad.k5 .td, #dpad.k6 .tl, #dpad.k7 .tr { opacity: .9; }
+#dpad .glow { position: absolute; border-radius: 7px; background: #ffffff1c; display: none; }
+#dpad.k4 .gu, #dpad.k5 .gd, #dpad.k6 .gl, #dpad.k7 .gr { display: block; }
+#dpad .gu { top: 2%; bottom: 66.5%; left: 35%; right: 35%; } #dpad .gd { top: 66.5%; bottom: 2%; left: 35%; right: 35%; }
+#dpad .gl { left: 2%; right: 66.5%; top: 35%; bottom: 35%; } #dpad .gr { left: 66.5%; right: 2%; top: 35%; bottom: 35%; }
+.fb { border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #9a99a3;
+  background: radial-gradient(120% 120% at 35% 25%, #4a4a54, #34343c 50%, #26262c); box-shadow: inset 0 1px 0 #ffffff1c, 0 4px 0 #0b0b0e, 0 9px 16px #00000060; transition: transform .05s, box-shadow .05s; }
+.fb.on { transform: translateY(3px) scale(.97); box-shadow: inset 0 1px 0 #ffffff1c, 0 1px 0 #0b0b0e, 0 4px 8px #00000060; filter: brightness(1.25); }
+.shl { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; letter-spacing: .08em; color: #8b8a92;
+  background: linear-gradient(180deg, #3c3c45, #2a2a31); box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 #0b0b0e; transition: transform .05s, box-shadow .05s; }
+#kL { border-radius: 16px 10px 10px 10px; } #kR { border-radius: 10px 16px 10px 10px; }
+.shl.on { transform: translateY(2px); box-shadow: 0 1px 0 #0b0b0e; filter: brightness(1.3); }
+.pl { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.pl i { display: block; width: 46px; height: 14px; border-radius: 999px; background: linear-gradient(180deg, #45454e, #2c2c33); box-shadow: inset 0 1px 0 #ffffff14, 0 3px 0 #0b0b0e; transition: transform .05s, box-shadow .05s; }
+.pl b { font-size: 9.5px; letter-spacing: .14em; color: var(--mute); font-weight: 700; }
+.pl.on i { transform: translateY(2px); box-shadow: 0 1px 0 #0b0b0e; filter: brightness(1.3); }
+#menuBtn { display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 1px solid #34343c; background: #1d1d23;
+  box-shadow: inset 0 1px 0 #ffffff0a; color: #9a99a3; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+#menuBtn:active { background: #26262d; }
 #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: var(--sh); z-index: 5; }
-#start h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: .02em; }
-#start p { margin: 0; color: var(--dim); max-width: 340px; line-height: 1.4; }
-button.big { font: inherit; font-weight: 600; color: #111; background: #d9d9e2; border: 0; border-radius: 12px; padding: 12px 22px; }
-button.ghost { font: inherit; color: var(--ink); background: none; border: 1px solid #3a3a43; border-radius: 12px; padding: 10px 18px; }
+#start h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: .01em; }
+#start h1 i { color: #e0356a; font-style: normal; }
+#start p { margin: 0; color: var(--dim); max-width: 340px; line-height: 1.45; }
+button.big { font: inherit; font-weight: 700; color: #fff; background: #c8325f; border: 0; border-radius: 999px; padding: 12px 24px; }
+button.ghost { font: inherit; font-weight: 600; color: var(--ink); background: #26262e; border: 0; border-radius: 999px; padding: 12px 22px; }
 #perf { position: absolute; font: 11px ui-monospace, Menlo, monospace; color: #8f8; background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 6px; pointer-events: none; z-index: 4; display: none; }
 #msg { color: var(--dim); font-size: 13px; min-height: 1.2em; }
 a { color: var(--dim); }
 #sheet { position: absolute; inset: 0; z-index: 6; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
 #sheet[hidden] { display: none; }
-.card { width: min(340px, 86vw); background: #222229; border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-.row { font: inherit; text-align: left; color: var(--ink); background: #2b2b33; border: 0; border-radius: 10px; padding: 13px 14px; text-decoration: none; }
-.card .big { margin-top: 4px; }
-.fine { font-size: 12px; color: var(--dim); margin: 6px 4px 2px; line-height: 1.4; }
+.card { width: min(340px, 86vw); background: #1c1c22; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 0; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.grp { background: #222229; border-radius: 14px; overflow: hidden; }
+.row { display: block; width: 100%; font: inherit; text-align: left; color: var(--ink); background: none; border: 0; border-top: 1px solid #2c2c35; padding: 14px; text-decoration: none; }
+.grp > :first-child { border-top: 0; } .row:active { background: #2a2a32; }
+.card .big { margin-top: 12px; }
+.fine { font-size: 11.5px; color: var(--dim); margin: 10px 4px 0; line-height: 1.45; }
 </style>
 </head>
 <body>
 <div id="vhp"></div>
-<canvas id="canvas" tabindex="-1"></canvas>
-<div class="lcd" id="lcdT"></div><div class="lcd" id="lcdB"></div>
-<div id="gapM"></div><div id="crease"></div>
+<div class="scr" id="top"><canvas id="topc" width="256" height="192"></canvas></div>
+<div class="scr" id="bwin"><canvas id="canvas" tabindex="-1"></canvas></div>
+<div id="crease"></div>
 <div id="pad">
-  <div id="dpad"><i data-k="4"></i><i data-k="5"></i><i data-k="6"></i><i data-k="7"></i></div>
-  <div class="k round" data-k="9">X</div><div class="k round" data-k="1">Y</div><div class="k round" data-k="8">A</div><div class="k round" data-k="0">B</div>
-  <div class="k sh" data-k="10">L</div><div class="k sh" data-k="11">R</div>
-  <div class="k pill" data-k="2">SELECT</div><div class="k pill" data-k="3">START</div>
-  <div class="k pill" id="menuBtn">MENU</div>
+  <div id="dpad"><div class="arm h"></div><div class="arm v"></div><div class="hub"></div>
+    <i class="tri tu"></i><i class="tri td"></i><i class="tri tl"></i><i class="tri tr"></i>
+    <i class="glow gu"></i><i class="glow gd"></i><i class="glow gl"></i><i class="glow gr"></i></div>
+  <div class="fb" data-k="9">X</div><div class="fb" data-k="1">Y</div><div class="fb" data-k="8">A</div><div class="fb" data-k="0">B</div>
+  <div class="shl" id="kL" data-k="10">L</div><div class="shl" id="kR" data-k="11">R</div>
+  <div class="pl" data-k="2"><i></i><b>SELECT</b></div><div class="pl" data-k="3"><i></i><b>START</b></div>
+  <div id="menuBtn">MENU</div>
 </div>
 <div id="perf"></div>
 <div id="sheet" hidden>
   <div class="card">
-    <button class="row" id="mFps">Show frame rate</button>
-    <button class="row" id="mGame">Change game</button>
-    <a class="row" href="../">Back to Pocket</a>
+    <div class="grp">
+      <button class="row" id="mFps">Show frame rate</button>
+      <button class="row" id="mGame">Change game</button>
+      <a class="row" href="../">Back to Pocket</a>
+    </div>
     <button class="big" id="mDone">Done</button>
     <p class="fine">DS core: DeSmuME (GPL-2.0) via RetroArch and EmulatorJS. Your game saves itself as you play.</p>
   </div>
 </div>
 <div id="start">
-  <h1>Pocket DS</h1>
+  <h1>Pocket DS<i>.</i></h1>
   <p>Nintendo DS for the Duo, folded: the top screen above the crease, the touch screen below. Pick a .nds you own.</p>
   <button class="big" id="pick">Choose game</button>
   <button class="ghost" id="resume" hidden></button>
@@ -90,12 +121,13 @@ const kvGet = k => kv('readonly', s => s.get(k)), kvPut = (k, v) => kv('readwrit
 
 /* ---------- geometry ---------- */
 function insets() {
-  const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);right:env(safe-area-inset-right)';
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:var(--safe-t);bottom:var(--safe-b);left:var(--safe-l);right:var(--safe-r)';
   document.body.appendChild(d); const r = d.getBoundingClientRect(); d.remove();
   return { t: r.top, b: innerHeight - r.bottom, l: r.left, r: innerWidth - r.right };
 }
 const isApp = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-let geo = null, bootGap = null;
+let geo = null;
+function put(el, x, y, w, h) { Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(w) + 'px', height: Math.round(h) + 'px' }); }
 function layout() {
   const W = innerWidth, H = innerHeight, si = insets();
   // home-screen app on the Duo: the page is shorter than the panel by the status bar,
@@ -105,75 +137,65 @@ function layout() {
     const vh = $('vhp').getBoundingClientRect().height, a = screen.width || 0, b = screen.height || 0, scr = W > H ? Math.min(a, b) : Math.max(a, b);
     for (const c of [scr, vh]) if (c > H + 2 && Math.abs(c - H - si.t) <= 6) { shortBy = Math.round(c - H); break; }
   }
-  const portrait = H > W;
-  const r = (H + shortBy) / W, duo = portrait && r > 1.25 && r < 1.65 && W >= 470;
+  const portrait = H > W, r = (H + shortBy) / W, duo = portrait && r > 1.25 && r < 1.65 && W >= 470;
   const top = si.t, bot = H - si.b, L = si.l, R = W - si.r, cw = R - L, mx = L + cw / 2;
-  let cy, sw, gapPx;
+  const fit = w => Math.floor(w / 4) * 4;
+  let T, B, cy = null, mode;   // T, B: top and bottom screen rects {x,y,w,h}
   if (duo) {
-    cy = Math.round((H + shortBy) / 2) + (+params.get('nudge') || 0);
-    // top screen: as big as fits above the crease; bottom screen the same size so one canvas holds both
-    const above = cy - top - 14, below = bot - cy;
-    // leave room beside the touch screen for the d-pad and the face buttons
-    sw = Math.min(cw - 2 * Math.max(124, cw * 0.19), above / 0.75, (below - 40) / 0.75);
-    gapPx = 2 * 14;
+    // folded Duo: the top screen fills the top half; the touch screen sits under the crease
+    // with the controls in the wings beside it
+    mode = 'wings'; cy = Math.round((H + shortBy) / 2) + (+params.get('nudge') || 0);
+    const g = 10, tw = fit(Math.min(cw - 24, (cy - g - top - 6) / 0.75));
+    T = { w: tw, h: tw * 0.75 }; T.x = mx - tw / 2; T.y = cy - g - T.h;
+    const wing = Math.max(128, cw * 0.19), bw = fit(Math.min(cw - 2 * wing, (bot - cy - g - 8) / 0.75));
+    B = { w: bw, h: bw * 0.75, x: mx - bw / 2, y: cy + g };
   } else if (!portrait) {
     // landscape: both screens stacked in the middle, controls in the wings
-    const g = bootGap != null ? bootGap : 6;
-    sw = Math.min((bot - top - 12) / (1.5 + g / 256), cw - 2 * 150); gapPx = g * sw / 256;
-    cy = (top + bot) / 2;
+    mode = 'wings'; const g = 6, w = fit(Math.min((bot - top - 16 - g) / 1.5, cw - 2 * 170));
+    T = { w, h: w * 0.75, x: mx - w / 2 }; T.y = (top + bot) / 2 - g / 2 - T.h;
+    B = { w, h: w * 0.75, x: T.x, y: T.y + T.h + g };
   } else {
-    // ordinary phone: stack the two screens with a small gap, controls underneath
-    sw = Math.min(cw - 16, (bot - top - 230) / 1.5); gapPx = 10;
-    cy = top + 10 + sw * 0.75 + gapPx / 2;
+    // ordinary phone: the two screens stacked, controls underneath
+    mode = 'under'; const g = 8, w = fit(Math.min(cw - 16, (bot - top - 240) / 1.5));
+    T = { w, h: w * 0.75, x: mx - w / 2, y: top + 10 }; B = { w, h: w * 0.75, x: T.x, y: T.y + T.h + g };
   }
-  sw = Math.floor(sw / 4) * 4; const sh = sw * 0.75;
-  // the gap is part of the core's frame, in DS pixels (0-100), so the canvas stays one exact rectangle
-  // the core takes the gap once, at boot; after that the layout keeps it
-  const gapDs = bootGap != null ? bootGap : Math.max(0, Math.min(100, Math.round(gapPx * 256 / sw))); gapPx = gapDs * sw / 256;
-  const ch = sh * 2 + gapPx, x0 = Math.round(mx - sw / 2), y0 = Math.round(cy - gapPx / 2 - sh);
-  const cv = $('canvas'); Object.assign(cv.style, { left: x0 + 'px', top: y0 + 'px', width: sw + 'px', height: ch + 'px' });
-  Object.assign($('lcdT').style, { left: x0 + 'px', top: y0 + 'px', width: sw + 'px', height: sh + 'px' });
-  Object.assign($('lcdB').style, { left: x0 + 'px', top: (y0 + sh + gapPx) + 'px', width: sw + 'px', height: sh + 'px' });
-  put($('gapM'), x0 - 6, y0 + sh, sw + 12, gapPx);
-  $('crease').style.top = Math.round(cy) + 'px'; $('crease').style.display = duo ? '' : 'none';
-  geo = { W, H, duo, gapDs, sw, sh, x0, y0, bTop: y0 + sh + gapPx, bBot: y0 + ch, top, bot, L, R };
+  for (const o of [T, B]) { o.x = Math.round(o.x); o.y = Math.round(o.y); }
+  put($('top'), T.x, T.y, T.w, T.h); put($('bwin'), B.x, B.y, B.w, B.h);
+  // the core's canvas is laid out at the touch screen's size, lower half showing in the bottom window
+  // (unscaled, so the core reads touches exactly); the top screen is drawn from its upper half
+  const cv = $('canvas');
+  Object.assign(cv.style, { width: B.w + 'px', height: B.h * 2 + 'px', transform: `translateY(${-B.h}px)` });
+  $('crease').style.top = (cy || 0) + 'px'; $('crease').style.display = cy ? '' : 'none';
+  geo = { W, H, mode, T, B, top, bot, L, R, mx };
   placePad();
 }
-function put(el, x, y, w, h) { Object.assign(el.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(w) + 'px', height: Math.round(h) + 'px' }); }
 function placePad() {
-  const g = geo, keys = {}; document.querySelectorAll('#pad [data-k]').forEach(e => keys[e.dataset.k] = e);
-  const sideW = Math.max(0, (g.R - g.L - g.sw) / 2);  // room beside the touch screen
-  const restY = g.bBot + 8, restH = g.bot - restY;      // room under it
-  let D, B, dc, bc;
-  if (sideW >= 112) {   // controls flank the touch screen (Duo folded)
-    D = Math.min(sideW - 18, 150); B = Math.min(D * 0.36, 50);
-    const my = g.bTop + g.sh * 0.55;
-    dc = [g.L + sideW / 2, my]; bc = [g.R - sideW / 2, my];
-    const lw = Math.min(sideW - 16, 120);
-    put(keys[10], g.L + sideW / 2 - lw / 2, g.bTop, lw, 34); put(keys[11], g.R - sideW / 2 - lw / 2, g.bTop, lw, 34);
-  } else {              // controls under the screens
-    D = Math.min(restH * 0.62, (g.R - g.L) * 0.34, 150); B = D * 0.36;
-    const my = restY + 42 + D / 2;
-    dc = [g.L + 18 + D / 2, my]; bc = [g.R - 18 - D / 2, my];
-    put(keys[10], g.L + 12, restY, 90, 30); put(keys[11], g.R - 102, restY, 90, 30);
-  }
-  // d-pad: a plus sign
-  const dp = $('dpad'), t = D / 3; put(dp, dc[0] - D / 2, dc[1] - D / 2, D, D);
-  const arms = dp.children; // up down left right
-  put(arms[0], t, 0, t, t + 2); put(arms[1], t, 2 * t - 2, t, t + 2); put(arms[2], 0, t, t + 2, t); put(arms[3], 2 * t - 2, t, t + 2, t);
-  dp.dataset.c = '';
-  // face buttons in a diamond
-  const o = D / 2 - B / 2;
-  put(keys[9], bc[0] - B / 2, bc[1] - o - B / 2, B, B); put(keys[0], bc[0] - B / 2, bc[1] + o - B / 2, B, B);
-  put(keys[1], bc[0] - o - B / 2, bc[1] - B / 2, B, B); put(keys[8], bc[0] + o - B / 2, bc[1] - B / 2, B, B);
-  const py = Math.min(g.bot - 30, Math.max(dc[1] + D / 2, bc[1] + D / 2) + 14);
-  const mxc = (g.L + g.R) / 2;
-  if (sideW >= 112) {
-    put(keys[2], g.L + sideW / 2 - 34, g.bBot - 22, 68, 22); put(keys[3], g.R - sideW / 2 - 34, g.bBot - 22, 68, 22);
-    put($('menuBtn'), g.L + sideW / 2 - 34, g.bTop + 44, 68, 22);
+  const g = geo, B = g.B, $k = id => document.querySelector(`#pad [data-k="${id}"]`);
+  let D, F, dc, fc;
+  if (g.mode === 'wings') {
+    const wl = B.x - g.L, wr = g.R - (B.x + B.w), wing = Math.min(wl, wr);
+    D = Math.min(wing - 22, 150); F = Math.min(Math.round(D * 0.37), 54);
+    const my = B.y + B.h * 0.52;
+    dc = [g.L + wl / 2, my]; fc = [g.R - wr / 2, my];
+    const sw = Math.min(wing - 20, 130), sy = B.y;
+    put($('kL'), dc[0] - sw / 2, sy, sw, 34); put($('kR'), fc[0] - sw / 2, sy, sw, 34);
+    const py = B.y + B.h - 30;
+    put($k(2), fc[0] - 62, py, 60, 30); put($k(3), fc[0] + 2, py, 60, 30);
+    put($('menuBtn'), dc[0] - 38, py + 2, 76, 24);
   } else {
-    put(keys[2], mxc - 74, py, 68, 22); put(keys[3], mxc + 6, py, 68, 22); put($('menuBtn'), mxc - 34, restY + 4, 68, 22);
+    const y0 = B.y + B.h + 14, rest = g.bot - y0;
+    D = Math.min(rest * 0.6, (g.R - g.L) * 0.36, 150); F = Math.round(D * 0.37);
+    const my = y0 + 44 + D / 2;
+    dc = [g.L + 22 + D / 2, my]; fc = [g.R - 22 - D / 2, my];
+    put($('kL'), g.L + 10, y0, 96, 32); put($('kR'), g.R - 106, y0, 96, 32);
+    const py = Math.min(g.bot - 34, my + D / 2 + 16);
+    put($k(2), g.mx - 66, py, 60, 30); put($k(3), g.mx + 6, py, 60, 30);
+    put($('menuBtn'), g.mx - 38, y0 + 4, 76, 24);
   }
+  put($('dpad'), dc[0] - D / 2, dc[1] - D / 2, D, D);
+  const o = D / 2 - F / 2;  // face buttons in a diamond, matching the d-pad's reach
+  put($k(9), fc[0] - F / 2, fc[1] - o - F / 2, F, F); put($k(0), fc[0] - F / 2, fc[1] + o - F / 2, F, F);
+  put($k(1), fc[0] - o - F / 2, fc[1] - F / 2, F, F); put($k(8), fc[0] + o - F / 2, fc[1] - F / 2, F, F);
   $('perf').style.left = (g.L + 8) + 'px'; $('perf').style.top = (g.top + 6) + 'px';
 }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 300));
@@ -183,7 +205,11 @@ const held = new Map();   // pointerId -> Set of ids
 const count = new Array(16).fill(0);
 function setKey(id, on) {
   const was = count[id] > 0; count[id] = Math.max(0, count[id] + (on ? 1 : -1)); const now = count[id] > 0;
-  if (was !== now) { if (input) input(0, id, now ? 1 : 0); document.querySelectorAll(`[data-k="${id}"]`).forEach(e => e.classList.toggle('on', now)); }
+  if (was !== now) {
+    if (input) input(0, id, now ? 1 : 0);
+    if (id >= 4 && id <= 7) $('dpad').classList.toggle('k' + id, now);
+    else document.querySelectorAll(`#pad [data-k="${id}"]`).forEach(e => e.classList.toggle('on', now));
+  }
 }
 function keysAt(x, y) {
   const out = new Set(), dp = $('dpad').getBoundingClientRect();
@@ -194,7 +220,7 @@ function keysAt(x, y) {
     if (a > 112.5 || a < -112.5) out.add(6); if (a > -67.5 && a < 67.5) out.add(7);
     return out;
   }
-  for (const e of document.querySelectorAll('#pad .k[data-k]')) {
+  for (const e of document.querySelectorAll('#pad [data-k]')) {
     const r = e.getBoundingClientRect(), pad = 8;
     if (x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad) { out.add(+e.dataset.k); break; }
   }
@@ -225,6 +251,24 @@ cv.addEventListener('touchstart', e => { e.preventDefault(); if (stylus == null)
 cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === stylus) mouse('mousemove', t); }, { passive: false });
 const lift = e => { for (const t of e.changedTouches) if (t.identifier === stylus) { mouse('mouseup', t); stylus = null; } };
 cv.addEventListener('touchend', lift); cv.addEventListener('touchcancel', lift);
+
+/* ---------- top screen: a copy of the upper half of the core's canvas, each new frame ---------- */
+// the core's GL canvas keeps its picture between frames so it can be copied at any time
+const getCtx = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+  if (this.id === 'canvas' && /webgl/.test(type)) attrs = Object.assign({}, attrs, { preserveDrawingBuffer: true });
+  return getCtx.call(this, type, attrs);
+};
+const topc = $('topc'), tctx = topc.getContext('2d');
+let lastCopied = -1;
+function copyTop() {
+  requestAnimationFrame(copyTop);
+  if (!window.pocketDS) return;
+  const f = pocketDS.frames(); if (f === lastCopied) return; lastCopied = f;
+  const w = cv.width, h = cv.height >> 1; if (!w || !h) return;
+  if (topc.width !== w || topc.height !== h) { topc.width = w; topc.height = h; }
+  tctx.drawImage(cv, 0, 0, w, h, 0, 0, w, h);
+}
 
 /* ---------- sound: wake any audio context on each touch (iOS starts them suspended) ---------- */
 const ctxs = [];
@@ -261,9 +305,8 @@ async function boot(name, bytes) {
     'input_menu_toggle = "nul"', 'input_exit_emulator = "nul"', 'fastforward_ratio = 3.0', 'video_aspect_ratio_auto = true',
     'notification_show_autoconfig = false', 'notification_show_config_override_load = false', 'notification_show_remap_load = false',
   ].join('\n') + '\n');
-  bootGap = geo.gapDs;
   const opts = {
-    desmume_screens_layout: 'top/bottom', desmume_screens_gap: String(geo.gapDs), desmume_pointer_type: 'touch',
+    desmume_screens_layout: 'top/bottom', desmume_screens_gap: '0', desmume_pointer_type: 'touch',
     desmume_pointer_mouse: 'enabled', desmume_pointer_colour: 'none', desmume_frameskip: params.get('skip') || '0',
     desmume_internal_resolution: '256x192', desmume_cpu_mode: 'interpreter', desmume_firmware_language: 'English',
   };
@@ -279,7 +322,7 @@ async function boot(name, bytes) {
   addEventListener('pagehide', persist);
   $('start').style.display = 'none';
   try { Module.callMain(['/' + safe]); } catch (e) { if (e !== 'unwind' && !(e && e.name === 'ExitStatus')) console.log('callMain threw', e, e && e.stack); }
-  running = true;
+  running = true; requestAnimationFrame(copyTop);
   // frame-rate readout (?perf or tap MENU twice)
   let last = performance.now(), lastF = 0;
   setInterval(() => { const n = performance.now(), f = frames(); $('perf').textContent = Math.round((f - lastF) * 1000 / (n - last)) + ' fps'; last = n; lastF = f; }, 1000);
